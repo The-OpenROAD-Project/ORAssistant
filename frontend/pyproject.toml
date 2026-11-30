@@ -16,14 +16,14 @@ dependencies = [
   "requests-oauthlib==2.0.0",
   "pillow>=13.0.0",
   "protobuf>=7.36.2",
-  "google-auth==2.62.2",
+  "google-auth==2.63.1",
   "google-auth-httplib2==0.4.4",
   "google-auth-oauthlib==1.5.0",
   "gspread==6.2.1",
   "python-dotenv==1.2.4",
-  "pymongo==4.20.0",
+  "pymongo==4.20.1",
   "pygments>=2.21.0",
-  "certifi>=2026.10.19",
+  "certifi>=2026.11.20",
 ]
 classifiers = [
   "Development Status :: 3 - Alpha",
