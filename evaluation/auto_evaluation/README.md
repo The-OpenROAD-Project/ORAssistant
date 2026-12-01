@@ -103,6 +103,8 @@ The summary averages every case in the DeepEval cache, so run `make clean` in
 
 ## Judge change
 
+The default auto-evaluation judge is `gemini-3.6-flash`.
+
 A new judge model moves the scores on its own, so later runs cannot tell a
 judge change from a code change. Before a pull request changes `JUDGE_MODEL`
 in `eval_main.py`, run both judges on the same commit and dataset, and post
