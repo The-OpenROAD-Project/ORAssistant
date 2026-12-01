@@ -9,7 +9,7 @@ from unittest.mock import patch
 import pytest
 
 from auto_evaluation import compare_results
-from auto_evaluation.eval_main import JUDGE_MODEL, EvaluationHarness, build_parser
+from auto_evaluation.eval_main import EvaluationHarness, build_parser
 
 METADATA = {
     "judge": "old-judge",
@@ -20,8 +20,8 @@ METADATA = {
 }
 
 
-def test_the_judge_defaults_to_the_current_model() -> None:
-    assert build_parser().parse_args([]).judge == JUDGE_MODEL
+def test_the_judge_defaults_to_gemini_3_6_flash() -> None:
+    assert build_parser().parse_args([]).judge == "gemini-3.6-flash"
 
 
 def test_the_judge_can_be_chosen() -> None:
