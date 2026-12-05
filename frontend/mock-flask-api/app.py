@@ -156,6 +156,33 @@ def get_conversation(uuid_str):
     return jsonify(conversations_db[uuid_str])
 
 
+@app.route("/conversations/<uuid_str>", methods=["PATCH"])
+def update_conversation(uuid_str):
+    data = parse_json_body(required_fields=["title"])
+    title = data["title"]
+    # Same rules as ConversationUpdateInput in the backend.
+    if not isinstance(title, str) or not title.strip():
+        raise ValidationError("title must be a non-empty string.")
+    if len(title.strip()) > 500:
+        raise ValidationError("title must be at most 500 characters.")
+
+    if uuid_str not in conversations_db:
+        return jsonify({"detail": "Conversation not found"}), 404
+
+    conversation = conversations_db[uuid_str]
+    conversation["title"] = title.strip()
+    conversation["updated_at"] = get_utc_now()
+    # Like the backend, answer without the messages.
+    return jsonify(
+        {
+            "uuid": conversation["uuid"],
+            "title": conversation["title"],
+            "created_at": conversation["created_at"],
+            "updated_at": conversation["updated_at"],
+        }
+    )
+
+
 @app.route("/conversations/<uuid_str>", methods=["DELETE"])
 def delete_conversation(uuid_str):
     if uuid_str in conversations_db:

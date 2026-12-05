@@ -21,6 +21,7 @@ Default environment values start the server on `http://localhost:8000` with debu
 - `POST /conversations` — creates a new in-memory conversation and returns it.
 - `GET /conversations` — lists all conversations (metadata only).
 - `GET /conversations/<uuid>` — retrieves a conversation with messages.
+- `PATCH /conversations/<uuid>` — renames a conversation with a `{"title": "..."}` body and returns it without messages.
 - `DELETE /conversations/<uuid>` — removes a stored conversation.
 - `POST /conversations/agent-retriever` — non-streaming mock response that appends user/assistant messages and returns generated text plus context sources.
 - `POST /conversations/agent-retriever/stream` — streams a mock response; first emits `Sources: ...`, then tokens, and stores the final assistant message.

@@ -1,5 +1,5 @@
-from typing import Optional
-from pydantic import BaseModel, ConfigDict
+from typing import Annotated, Optional
+from pydantic import BaseModel, ConfigDict, StringConstraints
 from datetime import datetime
 from uuid import UUID
 
@@ -54,6 +54,13 @@ class ConversationResponse(BaseModel):
     messages: list[MessageResponse] = []
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class ConversationUpdateInput(BaseModel):
+    # The title column holds 500 characters. Surrounding whitespace is dropped.
+    title: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
+    ]
 
 
 class ConversationListResponse(BaseModel):
