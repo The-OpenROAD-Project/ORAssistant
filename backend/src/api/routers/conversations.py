@@ -24,6 +24,7 @@ from ..models.response_model import (
     UserInput,
     ConversationResponse,
     ConversationListResponse,
+    ConversationUpdateInput,
 )
 
 load_dotenv()
@@ -608,6 +609,23 @@ async def get_conversation(
     if not conversation:
         raise HTTPException(status_code=404, detail="Conversation not found")
     return ConversationResponse.model_validate(conversation)
+
+
+@router.patch("/{id}", response_model=ConversationListResponse)
+async def update_conversation(
+    id: UUID, update: ConversationUpdateInput, db: Session = Depends(get_db)
+) -> ConversationListResponse:
+    """Renames a conversation and returns it without its messages."""
+    if not use_db:
+        raise HTTPException(status_code=503, detail=DB_DISABLED_MSG)
+    try:
+        conversation = crud.update_conversation_title(db, id, update.title)
+    except SQLAlchemyError:
+        logging.error("Failed to rename conversation", exc_info=True)
+        raise HTTPException(status_code=500, detail="Failed to rename conversation")
+    if not conversation:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    return ConversationListResponse.model_validate(conversation)
 
 
 @router.delete("/{id}", status_code=204)
