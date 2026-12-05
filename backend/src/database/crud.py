@@ -1,4 +1,5 @@
 import logging
+from datetime import datetime, timezone
 from typing import Optional
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError
@@ -6,6 +7,10 @@ from .models import Conversation, Message
 from uuid import UUID
 
 logger = logging.getLogger(__name__)
+
+# An untitled conversation takes its first question, cut to this length, as
+# its title.
+QUESTION_TITLE_LENGTH = 100
 
 
 def create_conversation(
@@ -91,6 +96,12 @@ def create_message(
     context_sources: Optional[dict] = None,
     tools: Optional[list] = None,
 ) -> Message:
+    """Adds a message and updates its conversation in the same commit.
+
+    The conversation list sorts by updated_at and shows the title, so each
+    message sets updated_at, and a user message titles an untitled
+    conversation.
+    """
     message = Message(
         conversation_uuid=conversation_uuid,
         role=role,
@@ -100,6 +111,11 @@ def create_message(
     )
     try:
         db.add(message)
+        conversation = db.get(Conversation, conversation_uuid)
+        if conversation is not None:
+            conversation.updated_at = datetime.now(timezone.utc)
+            if role == "user" and not conversation.title:
+                conversation.title = content[:QUESTION_TITLE_LENGTH]
         db.commit()
         db.refresh(message)
     except SQLAlchemyError:
