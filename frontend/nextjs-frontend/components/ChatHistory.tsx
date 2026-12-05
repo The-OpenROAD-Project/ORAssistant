@@ -1,4 +1,4 @@
-import { PlusIcon, TrashIcon } from '@heroicons/react/24/solid';
+import { PencilIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/solid';
 
 interface ConversationSummary {
   sessionId: string;
@@ -11,6 +11,7 @@ interface ChatHistoryProps {
   activeSessionId: string | null;
   onNewConversation: () => void;
   onSelectConversation: (sessionId: string) => void;
+  onRenameConversation: (sessionId: string) => void;
   onDeleteConversation: (sessionId: string) => void;
   isMobile: boolean;
   onClose: () => void;
@@ -33,6 +34,7 @@ export default function ChatHistory({
   activeSessionId,
   onNewConversation,
   onSelectConversation,
+  onRenameConversation,
   onDeleteConversation,
   isMobile,
   onClose,
@@ -95,12 +97,24 @@ export default function ChatHistory({
                 {formatUpdatedAt(conversation.updatedAt)}
               </p>
             </div>
-            <button
-              onClick={() => onDeleteConversation(conversation.sessionId)}
-              className="text-gray-500 hover:text-red-500 transition-colors duration-200"
-            >
-              <TrashIcon className="h-5 w-5" />
-            </button>
+            <div className="flex items-center space-x-2">
+              <button
+                onClick={() => onRenameConversation(conversation.sessionId)}
+                className="text-gray-500 hover:text-blue-500 transition-colors duration-200"
+                aria-label="Rename conversation"
+                title="Rename"
+              >
+                <PencilIcon className="h-5 w-5" />
+              </button>
+              <button
+                onClick={() => onDeleteConversation(conversation.sessionId)}
+                className="text-gray-500 hover:text-red-500 transition-colors duration-200"
+                aria-label="Delete conversation"
+                title="Delete"
+              >
+                <TrashIcon className="h-5 w-5" />
+              </button>
+            </div>
           </div>
         ))}
       </div>
