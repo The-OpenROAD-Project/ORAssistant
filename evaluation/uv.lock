@@ -569,7 +569,7 @@ wheels = [
 
 [[package]]
 name = "deepeval"
-version = "4.3.4"
+version = "4.3.6"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -592,6 +592,7 @@ dependencies = [
     { name = "pytest-rerunfailures" },
     { name = "pytest-xdist" },
     { name = "python-dotenv" },
+    { name = "pyyaml" },
     { name = "questionary" },
     { name = "requests" },
     { name = "rich" },
@@ -602,9 +603,9 @@ dependencies = [
     { name = "typer" },
     { name = "wheel" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/05/40/515742bc3165b5653dd1902162d868320c0fd8f87eab442705a6eb395040/deepeval-4.3.4.tar.gz", hash = "sha256:4699ff32626ae725c101a8a419425728585b767a0f6022c4d048e7db8dbc5ec4", size = 1007686, upload-time = "2026-11-11T18:43:13.436Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/da/90/589e038e3d071b91502bb874927509748a3134ee2c68e8c6e68c347acf01/deepeval-4.3.6.tar.gz", hash = "sha256:8c7e0835c5a9fe81e3368e841ab1a441afb72af8996f65189972caf0c6aa4666", size = 1603616, upload-time = "2026-11-25T16:18:49.838Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6b/57/87a2c3880f8f41eb4cc7153d96a4803e2f05fd1c70080be59bcb75c9d05d/deepeval-4.3.4-py3-none-any.whl", hash = "sha256:b3d15701c758134ad16d2e076fefe721f1574ebdefcce80bb10cbb04772569e3", size = 1472546, upload-time = "2026-11-11T18:43:19.072Z" },
+    { url = "https://files.pythonhosted.org/packages/fa/f6/8d7d6d437fb514d8a6a96323909476eeade62556de7c43afed70fa4d5454/deepeval-4.3.6-py3-none-any.whl", hash = "sha256:c73132777caac8662cbea86790d5e256008bab8900080545054deb69d3b5988b", size = 2522248, upload-time = "2026-11-25T16:18:54.883Z" },
 ]
 
 [[package]]
@@ -1496,7 +1497,7 @@ wheels = [
 
 [[package]]
 name = "langsmith"
-version = "0.16.0"
+version = "0.16.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anyio" },
@@ -1514,9 +1515,9 @@ dependencies = [
     { name = "xxhash" },
     { name = "zstandard" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/e9/d0/48f803bba3f2032739095779977f38771a350d0b527d44de2ddb0ce067ca/langsmith-0.16.0.tar.gz", hash = "sha256:8111f149c720bc838ee16104d9eec59fe9379d67015dbce00b4fd2dcd910ca69", size = 5123269, upload-time = "2026-11-21T00:39:39.171Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/03/46/3904adfe4d30a4f20a585650c394467755769f222d1933833146601ddb62/langsmith-0.16.3.tar.gz", hash = "sha256:d0e269f95686130670259929d00a99e5a1b94f660ba750098c9eab60b97a772a", size = 5141405, upload-time = "2026-11-29T17:51:50.243Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/0e/20/7fdaa85d1ff7a45f611b52e2be0c75d28d95b54420ab0083d672f32aa7df/langsmith-0.16.0-py3-none-any.whl", hash = "sha256:edd738910a595751218299c9791099db1b5c63ae6dc21ca68009dbfb6344524a", size = 1036883, upload-time = "2026-11-21T00:39:37.173Z" },
+    { url = "https://files.pythonhosted.org/packages/07/5d/f1495073267c26f4e5f4c826de288ece92fe906137f04eb64d207f49dd8b/langsmith-0.16.3-py3-none-any.whl", hash = "sha256:2df8fa8250733a449081896f239f071f6c861a59e7c904cfd5e74ca738f2778c", size = 1046941, upload-time = "2026-11-29T17:51:48.361Z" },
 ]
 
 [[package]]
@@ -2283,7 +2284,7 @@ requires-dist = [
     { name = "aiohttp", specifier = ">=3.14.5" },
     { name = "asyncio", specifier = "==4.0.0" },
     { name = "certifi", specifier = ">=2026.11.20" },
-    { name = "deepeval", specifier = "==4.3.4" },
+    { name = "deepeval", specifier = "==4.3.6" },
     { name = "gitpython", specifier = ">=3.2.1" },
     { name = "google-api-python-client", specifier = "==2.202.0" },
     { name = "google-api-python-client-stubs", marker = "extra == 'test'", specifier = "==1.40.0" },
@@ -2294,11 +2295,11 @@ requires-dist = [
     { name = "gspread", specifier = "==6.2.1" },
     { name = "huggingface-hub", specifier = "==0.26.2" },
     { name = "langchain-google-vertexai", specifier = ">=3.3.0" },
-    { name = "langsmith", specifier = ">=0.16.0" },
+    { name = "langsmith", specifier = ">=0.16.3" },
     { name = "mypy", marker = "extra == 'test'", specifier = "==2.4.1" },
     { name = "openai", specifier = "==1.109.1" },
     { name = "pillow", specifier = ">=13.0.0" },
-    { name = "plotly", specifier = "==7.1.0" },
+    { name = "plotly", specifier = "==7.2.0" },
     { name = "protobuf", specifier = ">=6.33.6,<7" },
     { name = "pyarrow", specifier = ">=26.0.1" },
     { name = "pydantic", specifier = "==2.14.4" },
@@ -2510,15 +2511,15 @@ wheels = [
 
 [[package]]
 name = "plotly"
-version = "7.1.0"
+version = "7.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "narwhals" },
     { name = "packaging" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/49/c3/72b369f5ed7701b04ab0ea3dcf83e9bbce71c0b3bc6f07f87568550d09ea/plotly-7.1.0.tar.gz", hash = "sha256:f860166a4a3d78c69cb1f4a15f28a5c8283eade98a282a698f3bb853a449ace5", size = 6689315, upload-time = "2026-09-15T19:21:21.75Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/40/23/ed969530891a2fd44991f9d4c733ff349d87903b11d75366f1dee607f3ef/plotly-7.2.0.tar.gz", hash = "sha256:0c8299da0556ba9bf18d157f23982d189b627492a6c3cafba9d010b1b6ccb746", size = 6699266, upload-time = "2026-11-24T21:33:02.618Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e5/7d/905a3a3d51087515719058c94cfbda2ff0fc14417c20d557ae3e82d8b250/plotly-7.1.0-py3-none-any.whl", hash = "sha256:dbb7fa18afce40d0a8e80d1bf162eceb3faa0ce5a77fe741ad09a74cf78f53f3", size = 9692368, upload-time = "2026-09-15T19:21:18.331Z" },
+    { url = "https://files.pythonhosted.org/packages/f8/43/86c04582164c54476d4dae5c053af82ba70b975f5babbf183ae6e51159b9/plotly-7.2.0-py3-none-any.whl", hash = "sha256:51ed86a5e71b0abfe4df9679a1da0564f9e7e93d5dc7cb35d433256b2cfce854", size = 9702562, upload-time = "2026-11-24T21:33:00.154Z" },
 ]
 
 [[package]]
