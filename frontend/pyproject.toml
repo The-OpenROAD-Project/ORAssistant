@@ -11,7 +11,7 @@ dependencies = [
   "pyarrow>=26.0.1",
   "starlette>=1.10.0",
   "gitpython>=3.2.1",
-  "streamlit>=1.67.0",
+  "streamlit>=1.68.0",
   "requests==2.34.2",
   "requests-oauthlib==2.0.0",
   "pillow>=13.0.0",
