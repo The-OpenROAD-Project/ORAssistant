@@ -410,6 +410,53 @@ export default function Home() {
     }
   };
 
+  const handleRenameConversation = async (sessionId: string) => {
+    const conversation = conversations.find((c) => c.sessionId === sessionId);
+    const newTitle = window.prompt(
+      'Rename conversation',
+      conversation?.title || 'Untitled conversation'
+    );
+
+    // null: the user cancelled. The backend rejects a blank title.
+    const trimmedTitle = newTitle?.trim();
+    if (!trimmedTitle || trimmedTitle === conversation?.title) return;
+
+    try {
+      const baseUrl = ensureApiBase();
+      const response = await fetch(`${baseUrl}/conversations/${sessionId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ title: trimmedTitle }),
+      });
+
+      if (!response.ok) {
+        if (response.status === 404) {
+          throw new Error('Conversation not found.');
+        }
+        throw new Error(`Failed to rename conversation (${response.status}).`);
+      }
+
+      const data: ConversationListItem = await response.json();
+      const summary = mapConversationSummary(data);
+      setConversations((prev) =>
+        prev.map((c) => (c.sessionId === sessionId ? summary : c))
+      );
+
+      if (currentSessionId === sessionId) {
+        setCurrentTitle(summary.title);
+      }
+    } catch (renameError) {
+      console.error('Failed to rename conversation:', renameError);
+      setError(
+        renameError instanceof Error
+          ? renameError.message
+          : 'Unable to rename the selected conversation.'
+      );
+    }
+  };
+
   const handleDeleteConversation = async (sessionId: string) => {
     const conversation = conversations.find((c) => c.sessionId === sessionId);
     const confirmed = window.confirm(
@@ -481,6 +528,7 @@ export default function Home() {
             activeSessionId={currentSessionId}
             onNewConversation={handleNewConversation}
             onSelectConversation={handleSelectConversation}
+            onRenameConversation={handleRenameConversation}
             onDeleteConversation={handleDeleteConversation}
             isMobile={isMobile}
             onClose={handleCloseSidebar}
