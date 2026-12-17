@@ -352,10 +352,9 @@ async def get_agent_response(
     persist_db = db if use_db else None
     if persist_db is not None:
         try:
+            # create_message titles the conversation with this question.
             conversation = crud.get_or_create_conversation(
-                persist_db,
-                conversation_uuid=conversation_uuid,
-                title=user_question[:100] if user_question else None,
+                persist_db, conversation_uuid=conversation_uuid
             )
             conversation_uuid = conversation.uuid
 
@@ -461,10 +460,9 @@ async def get_response_stream(user_input: UserInput, db: Session | None) -> Any:
     persist_db = db if use_db else None
     if persist_db is not None:
         try:
+            # create_message titles the conversation with this question.
             conversation = crud.get_or_create_conversation(
-                persist_db,
-                conversation_uuid=conversation_uuid,
-                title=user_question[:100] if user_question else None,
+                persist_db, conversation_uuid=conversation_uuid
             )
             conversation_uuid = conversation.uuid
 

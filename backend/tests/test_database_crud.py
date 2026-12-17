@@ -233,6 +233,51 @@ class TestMessageCRUD:
 
         assert msg.tools == tools
 
+    @pytest.mark.parametrize("role", ["user", "assistant"])
+    def test_create_message_moves_conversation_to_the_top(
+        self, db_session: Session, role: str
+    ):
+        """A new message updates updated_at, so the list shows the active conversation first."""
+        older = crud.create_conversation(db_session, title="Older")
+        newer = crud.create_conversation(db_session, title="Newer")
+        updated_before = older.updated_at
+
+        crud.create_message(db_session, older.uuid, role, "Message")
+
+        assert older.updated_at > updated_before
+        conversations = crud.get_all_conversations(db_session)
+        assert [c.uuid for c in conversations] == [older.uuid, newer.uuid]
+
+    def test_create_message_titles_an_untitled_conversation(self, db_session: Session):
+        """A conversation from POST /conversations takes its first question as the title."""
+        conv = crud.create_conversation(db_session)
+
+        crud.create_message(db_session, conv.uuid, "user", "How do I install ORFS?")
+        crud.create_message(db_session, conv.uuid, "user", "Second question")
+
+        assert conv.title == "How do I install ORFS?"
+
+    def test_create_message_cuts_the_title_to_100_characters(self, db_session: Session):
+        conv = crud.create_conversation(db_session)
+
+        crud.create_message(db_session, conv.uuid, "user", "A" * 150)
+
+        assert conv.title == "A" * 100
+
+    def test_create_message_keeps_an_existing_title(self, db_session: Session):
+        conv = crud.create_conversation(db_session, title="Original")
+
+        crud.create_message(db_session, conv.uuid, "user", "Question")
+
+        assert conv.title == "Original"
+
+    def test_assistant_message_does_not_title_a_conversation(self, db_session: Session):
+        conv = crud.create_conversation(db_session)
+
+        crud.create_message(db_session, conv.uuid, "assistant", "Answer")
+
+        assert conv.title is None
+
     def test_get_message_exists(self, db_session: Session):
         """Test retrieving existing message."""
         conv = crud.create_conversation(db_session, title="Test")
