@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from langchain_google_vertexai import ChatVertexAI
 from langchain_ollama import ChatOllama
 from langchain_core.messages import AIMessageChunk
+from starlette.concurrency import run_in_threadpool
 from starlette.responses import StreamingResponse
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -386,7 +387,13 @@ async def get_agent_response(
 
     graph = get_graph()
     if graph is not None and graph.graph is not None:
-        output = list(graph.graph.stream(inputs, stream_mode="updates"))
+        compiled_graph = graph.graph
+        # The graph runs synchronously, for seconds: retrieval, reranking, and
+        # the LLM calls. A worker thread runs it, so the event loop keeps
+        # serving other requests, such as /healthcheck, meanwhile.
+        output = await run_in_threadpool(
+            lambda: list(compiled_graph.stream(inputs, stream_mode="updates"))
+        )
     else:
         raise HTTPException(
             status_code=503, detail="Graph is still initializing. Please retry shortly."
