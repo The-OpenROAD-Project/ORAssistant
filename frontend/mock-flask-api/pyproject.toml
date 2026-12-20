@@ -3,7 +3,7 @@ name = "mock-flask-api"
 version = "0.1.0"
 description = "Lightweight Flask service that mocks the OpenROAD backend for local frontend testing."
 readme = "readme.md"
-requires-python = ">=3.10"
+requires-python = ">=3.10,<3.14"
 dependencies = [
     "Flask>=3.1.2",
     "Flask-Cors>=6.0.1"
