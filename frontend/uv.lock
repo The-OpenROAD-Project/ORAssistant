@@ -1058,7 +1058,7 @@ test = [
 [package.metadata]
 requires-dist = [
     { name = "certifi", specifier = ">=2026.11.20" },
-    { name = "fastapi", extras = ["standard"], specifier = ">=0.165.0" },
+    { name = "fastapi", extras = ["standard"], specifier = ">=0.168.0" },
     { name = "gitpython", specifier = ">=3.2.1" },
     { name = "google-auth", specifier = "==2.63.5" },
     { name = "google-auth-httplib2", specifier = "==0.4.4" },
