@@ -5,6 +5,7 @@ import {
   useEffect,
   useCallback,
   useMemo,
+  useRef,
   useSyncExternalStore,
 } from 'react';
 import {
@@ -137,6 +138,12 @@ const subscribeToNothing = () => () => {};
 export default function Home() {
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
+  // A rename can finish after the user opened another conversation, so it
+  // reads the open one from this ref, not from the render that started it.
+  const currentSessionIdRef = useRef(currentSessionId);
+  useEffect(() => {
+    currentSessionIdRef.current = currentSessionId;
+  }, [currentSessionId]);
   const [currentTitle, setCurrentTitle] = useState<string>(
     'Untitled conversation'
   );
@@ -410,6 +417,54 @@ export default function Home() {
     }
   };
 
+  const handleRenameConversation = async (sessionId: string) => {
+    const conversation = conversations.find((c) => c.sessionId === sessionId);
+    const newTitle = window.prompt(
+      'Rename conversation',
+      conversation?.title || 'Untitled conversation'
+    );
+
+    // null: the user cancelled. The backend rejects a blank title.
+    const trimmedTitle = newTitle?.trim();
+    if (!trimmedTitle || trimmedTitle === conversation?.title) return;
+
+    try {
+      const baseUrl = ensureApiBase();
+      const response = await fetch(`${baseUrl}/conversations/${sessionId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ title: trimmedTitle }),
+      });
+
+      if (!response.ok) {
+        if (response.status === 404) {
+          throw new Error('Conversation not found.');
+        }
+        throw new Error(`Failed to rename conversation (${response.status}).`);
+      }
+
+      const data: ConversationListItem = await response.json();
+      const summary = mapConversationSummary(data);
+      setConversations((prev) =>
+        prev.map((c) => (c.sessionId === sessionId ? summary : c))
+      );
+
+      if (currentSessionIdRef.current === sessionId) {
+        setCurrentTitle(summary.title);
+      }
+      setError(null);
+    } catch (renameError) {
+      console.error('Failed to rename conversation:', renameError);
+      setError(
+        renameError instanceof Error
+          ? renameError.message
+          : 'Unable to rename the selected conversation.'
+      );
+    }
+  };
+
   const handleDeleteConversation = async (sessionId: string) => {
     const conversation = conversations.find((c) => c.sessionId === sessionId);
     const confirmed = window.confirm(
@@ -481,6 +536,7 @@ export default function Home() {
             activeSessionId={currentSessionId}
             onNewConversation={handleNewConversation}
             onSelectConversation={handleSelectConversation}
+            onRenameConversation={handleRenameConversation}
             onDeleteConversation={handleDeleteConversation}
             isMobile={isMobile}
             onClose={handleCloseSidebar}

@@ -1,4 +1,4 @@
-import { PlusIcon, TrashIcon } from '@heroicons/react/24/solid';
+import { PencilIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/solid';
 
 interface ConversationSummary {
   sessionId: string;
@@ -11,6 +11,7 @@ interface ChatHistoryProps {
   activeSessionId: string | null;
   onNewConversation: () => void;
   onSelectConversation: (sessionId: string) => void;
+  onRenameConversation: (sessionId: string) => void;
   onDeleteConversation: (sessionId: string) => void;
   isMobile: boolean;
   onClose: () => void;
@@ -33,6 +34,7 @@ export default function ChatHistory({
   activeSessionId,
   onNewConversation,
   onSelectConversation,
+  onRenameConversation,
   onDeleteConversation,
   isMobile,
   onClose,
@@ -75,32 +77,49 @@ export default function ChatHistory({
         {conversations.map((conversation) => (
           <div
             key={conversation.sessionId}
-            className={`bg-white dark:bg-gray-700 p-3 rounded-lg shadow cursor-pointer transition-colors duration-200 flex justify-between items-center ${
+            className={`bg-white dark:bg-gray-700 p-3 rounded-lg shadow cursor-pointer transition-colors duration-200 ${
               conversation.sessionId === activeSessionId
                 ? 'border-2 border-blue-400'
                 : 'hover:bg-gray-100 dark:hover:bg-gray-600'
             }`}
           >
-            <div
-              onClick={() => onSelectConversation(conversation.sessionId)}
-              className="flex-1 truncate"
-            >
-              <h3 className="font-semibold text-gray-800 dark:text-white">
+            {/* The buttons share the title's row, so the date gets the full
+                width of the entry. */}
+            <div className="flex items-center space-x-2">
+              <h3
+                onClick={() => onSelectConversation(conversation.sessionId)}
+                className="flex-1 truncate font-semibold text-gray-800 dark:text-white"
+              >
                 {truncateText(
                   conversation.title || 'Untitled conversation',
                   42
                 )}
               </h3>
-              <p className="text-sm text-gray-600 dark:text-gray-300">
-                {formatUpdatedAt(conversation.updatedAt)}
-              </p>
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={() => onRenameConversation(conversation.sessionId)}
+                  className="text-gray-500 hover:text-blue-500 transition-colors duration-200"
+                  aria-label="Rename conversation"
+                  title="Rename"
+                >
+                  <PencilIcon className="h-5 w-5" />
+                </button>
+                <button
+                  onClick={() => onDeleteConversation(conversation.sessionId)}
+                  className="text-gray-500 hover:text-red-500 transition-colors duration-200"
+                  aria-label="Delete conversation"
+                  title="Delete"
+                >
+                  <TrashIcon className="h-5 w-5" />
+                </button>
+              </div>
             </div>
-            <button
-              onClick={() => onDeleteConversation(conversation.sessionId)}
-              className="text-gray-500 hover:text-red-500 transition-colors duration-200"
+            <p
+              onClick={() => onSelectConversation(conversation.sessionId)}
+              className="text-sm text-gray-600 dark:text-gray-300"
             >
-              <TrashIcon className="h-5 w-5" />
-            </button>
+              {formatUpdatedAt(conversation.updatedAt)}
+            </p>
           </div>
         ))}
       </div>
