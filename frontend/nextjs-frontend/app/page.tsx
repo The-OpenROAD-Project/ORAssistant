@@ -5,6 +5,7 @@ import {
   useEffect,
   useCallback,
   useMemo,
+  useRef,
   useSyncExternalStore,
 } from 'react';
 import {
@@ -137,6 +138,12 @@ const subscribeToNothing = () => () => {};
 export default function Home() {
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
+  // A rename can finish after the user opened another conversation, so it
+  // reads the open one from this ref, not from the render that started it.
+  const currentSessionIdRef = useRef(currentSessionId);
+  useEffect(() => {
+    currentSessionIdRef.current = currentSessionId;
+  }, [currentSessionId]);
   const [currentTitle, setCurrentTitle] = useState<string>(
     'Untitled conversation'
   );
@@ -444,9 +451,10 @@ export default function Home() {
         prev.map((c) => (c.sessionId === sessionId ? summary : c))
       );
 
-      if (currentSessionId === sessionId) {
+      if (currentSessionIdRef.current === sessionId) {
         setCurrentTitle(summary.title);
       }
+      setError(null);
     } catch (renameError) {
       console.error('Failed to rename conversation:', renameError);
       setError(
