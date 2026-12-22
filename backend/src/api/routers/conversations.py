@@ -1,10 +1,12 @@
 import os
+import asyncio
 import logging
 import threading
-from collections import OrderedDict
+from collections import Counter, OrderedDict
+from contextlib import asynccontextmanager
 from dotenv import load_dotenv
 
-from typing import Any, Optional
+from typing import Any, AsyncGenerator, Optional
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from langchain_google_vertexai import ChatVertexAI
@@ -297,6 +299,37 @@ def add_conversation_to_history(conversation_uuid: UUID) -> None:
         chat_history.popitem(last=False)
 
 
+_conversation_locks: dict[UUID, asyncio.Lock] = {}
+# Requests that hold or wait for each lock. The last one removes the lock.
+_conversation_lock_users: Counter[UUID] = Counter()
+
+
+@asynccontextmanager
+async def lock_conversation(
+    conversation_uuid: UUID | None,
+) -> AsyncGenerator[None, None]:
+    """Lets one question of the conversation run at a time, in arrival order.
+
+    The history pairs each answer with the question stored just before it, so
+    each question stores its message, runs the graph, and stores its answer
+    before the next question in the conversation starts. A question without a
+    conversation_uuid starts a new conversation and has nothing to wait for.
+    """
+    if conversation_uuid is None:
+        yield
+        return
+    lock = _conversation_locks.setdefault(conversation_uuid, asyncio.Lock())
+    _conversation_lock_users[conversation_uuid] += 1
+    try:
+        async with lock:
+            yield
+    finally:
+        _conversation_lock_users[conversation_uuid] -= 1
+        if not _conversation_lock_users[conversation_uuid]:
+            del _conversation_lock_users[conversation_uuid]
+            del _conversation_locks[conversation_uuid]
+
+
 def get_history_str(db: Session | None, conversation_uuid: UUID | None) -> str:
     if use_db and db and conversation_uuid:
         try:
@@ -348,81 +381,83 @@ async def get_agent_response(
 
     conversation_uuid = user_input.conversation_uuid
 
-    # None when the database is disabled or a write fails; history then stays
-    # in memory for this request.
-    persist_db = db if use_db else None
-    if persist_db is not None:
-        try:
-            # create_message titles the conversation with this question.
-            conversation = crud.get_or_create_conversation(
-                persist_db, conversation_uuid=conversation_uuid
+    async with lock_conversation(conversation_uuid):
+        # None when the database is disabled or a write fails; history then
+        # stays in memory for this request.
+        persist_db = db if use_db else None
+        if persist_db is not None:
+            try:
+                # create_message titles the conversation with this question.
+                conversation = crud.get_or_create_conversation(
+                    persist_db, conversation_uuid=conversation_uuid
+                )
+                conversation_uuid = conversation.uuid
+
+                crud.create_message(
+                    db=persist_db,
+                    conversation_uuid=conversation.uuid,
+                    role="user",
+                    content=user_question,
+                )
+            except SQLAlchemyError:
+                logging.error("Failed to persist user message", exc_info=True)
+                persist_db = None
+
+        if persist_db is None:
+            if conversation_uuid is None:
+                from uuid import uuid4
+
+                conversation_uuid = uuid4()
+            if conversation_uuid not in chat_history:
+                add_conversation_to_history(conversation_uuid)
+
+        inputs = {
+            "messages": [
+                ("user", user_question),
+            ],
+            "chat_history": get_history_str(persist_db, conversation_uuid),
+        }
+
+        graph = get_graph()
+        if graph is not None and graph.graph is not None:
+            compiled_graph = graph.graph
+            # The graph runs synchronously, for seconds: retrieval, reranking,
+            # and the LLM calls. A worker thread runs it, so the event loop
+            # keeps serving other requests, such as /healthcheck, meanwhile.
+            output = await run_in_threadpool(
+                lambda: list(compiled_graph.stream(inputs, stream_mode="updates"))
             )
-            conversation_uuid = conversation.uuid
-
-            crud.create_message(
-                db=persist_db,
-                conversation_uuid=conversation.uuid,
-                role="user",
-                content=user_question,
+        else:
+            raise HTTPException(
+                status_code=503,
+                detail="Graph is still initializing. Please retry shortly.",
             )
-        except SQLAlchemyError:
-            logging.error("Failed to persist user message", exc_info=True)
-            persist_db = None
 
-    if persist_db is None:
-        if conversation_uuid is None:
-            from uuid import uuid4
+        llm_response, context_sources, tools = parse_agent_output(output)
 
-            conversation_uuid = uuid4()
-        if conversation_uuid not in chat_history:
-            add_conversation_to_history(conversation_uuid)
+        context_sources_dict: dict[str, Any] = {
+            "sources": [
+                {"source": cs.source, "context": cs.context} for cs in context_sources
+            ]
+        }
 
-    inputs = {
-        "messages": [
-            ("user", user_question),
-        ],
-        "chat_history": get_history_str(persist_db, conversation_uuid),
-    }
-
-    graph = get_graph()
-    if graph is not None and graph.graph is not None:
-        compiled_graph = graph.graph
-        # The graph runs synchronously, for seconds: retrieval, reranking, and
-        # the LLM calls. A worker thread runs it, so the event loop keeps
-        # serving other requests, such as /healthcheck, meanwhile.
-        output = await run_in_threadpool(
-            lambda: list(compiled_graph.stream(inputs, stream_mode="updates"))
-        )
-    else:
-        raise HTTPException(
-            status_code=503, detail="Graph is still initializing. Please retry shortly."
-        )
-
-    llm_response, context_sources, tools = parse_agent_output(output)
-
-    context_sources_dict: dict[str, Any] = {
-        "sources": [
-            {"source": cs.source, "context": cs.context} for cs in context_sources
-        ]
-    }
-
-    if persist_db is not None and conversation_uuid:
-        try:
-            crud.create_message(
-                db=persist_db,
-                conversation_uuid=conversation_uuid,
-                role="assistant",
-                content=llm_response,
-                context_sources=context_sources_dict,
-                tools=tools,
-            )
-        except SQLAlchemyError:
-            logging.error("Failed to persist assistant message", exc_info=True)
-    else:
-        if conversation_uuid:
-            chat_history[conversation_uuid].append(
-                {"User": user_question, "AI": llm_response}
-            )
+        if persist_db is not None and conversation_uuid:
+            try:
+                crud.create_message(
+                    db=persist_db,
+                    conversation_uuid=conversation_uuid,
+                    role="assistant",
+                    content=llm_response,
+                    context_sources=context_sources_dict,
+                    tools=tools,
+                )
+            except SQLAlchemyError:
+                logging.error("Failed to persist assistant message", exc_info=True)
+        else:
+            if conversation_uuid:
+                chat_history[conversation_uuid].append(
+                    {"User": user_question, "AI": llm_response}
+                )
 
     response: dict[str, Any]
     if user_input.list_sources and user_input.list_context:
