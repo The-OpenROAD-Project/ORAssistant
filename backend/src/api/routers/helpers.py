@@ -1,6 +1,7 @@
 import os
 from fastapi import APIRouter, HTTPException
 from dotenv import load_dotenv
+from starlette.concurrency import run_in_threadpool
 from ..models.response_model import SuggestedQuestionInput, SuggestedQuestions
 from ...prompts.prompt_templates import suggested_questions_prompt_template
 from openai import OpenAI
@@ -42,13 +43,17 @@ async def get_suggested_questions(
     )
 
     try:
-        response = client.beta.chat.completions.parse(
-            model=model,
-            messages=[
-                {"role": "system", "content": "You are a helpful assistant."},
-                {"role": "user", "content": full_prompt},
-            ],
-            response_format=SuggestedQuestions,
+        # The client blocks until Gemini answers, so call it from a worker
+        # thread and keep the event loop free for other requests.
+        response = await run_in_threadpool(
+            lambda: client.beta.chat.completions.parse(
+                model=model,
+                messages=[
+                    {"role": "system", "content": "You are a helpful assistant."},
+                    {"role": "user", "content": full_prompt},
+                ],
+                response_format=SuggestedQuestions,
+            )
         )
         response_data = response.choices[0].message.parsed
         if not response_data or not SuggestedQuestions.model_validate(response_data):

@@ -1,8 +1,10 @@
+import threading
+
 import pytest
 from unittest.mock import Mock, patch
 from fastapi import HTTPException
 
-from src.api.models.response_model import SuggestedQuestionInput
+from src.api.models.response_model import SuggestedQuestionInput, SuggestedQuestions
 
 
 class TestApiHelpers:
@@ -33,6 +35,32 @@ class TestApiHelpers:
 
         assert result == mock_parsed
         mock_client.beta.chat.completions.parse.assert_called_once()
+
+    @patch("src.api.routers.helpers.client")
+    async def test_get_suggested_questions_calls_gemini_off_the_event_loop(
+        self, mock_client
+    ):
+        """The blocking client call runs in a worker thread, not on the event loop."""
+        from src.api.routers.helpers import get_suggested_questions
+
+        suggestions = SuggestedQuestions(suggested_questions=["What is CTS?"])
+        call_threads = []
+
+        def parse(**kwargs):
+            call_threads.append(threading.current_thread())
+            return Mock(choices=[Mock(message=Mock(parsed=suggestions))])
+
+        mock_client.beta.chat.completions.parse.side_effect = parse
+
+        input_data = SuggestedQuestionInput(
+            latest_question="What is OpenROAD?", assistant_answer="A tool."
+        )
+
+        result = await get_suggested_questions(input_data)
+
+        assert result == suggestions
+        assert len(call_threads) == 1
+        assert call_threads[0] is not threading.current_thread()
 
     @patch("src.api.routers.helpers.client")
     async def test_get_suggested_questions_client_error(self, mock_client):
