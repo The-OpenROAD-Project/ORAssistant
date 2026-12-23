@@ -28,8 +28,8 @@ with it.
 
 ## Workflows
 
-- Pin each action to a full commit SHA, with the version in a comment:
-  `uses: actions/checkout@<sha>  # v7.0.1`.
+- Pin each action to a full commit SHA and put the version in a comment.
+  See the `uses` entry for `actions/checkout` in [ci.yaml](.github/workflows/ci.yaml).
 - `ci-secret.yaml` runs the paid LLM evaluation. A push to `master` that matches
   its `push.paths` filter starts it. A maintainer decides when to run it on a
   pull request.
