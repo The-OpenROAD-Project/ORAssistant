@@ -155,11 +155,7 @@ jobs:
       run: |
         echo "== after build"; df -m /; docker system df
         docker pull -q postgres:16-alpine
-        uv tool install -q huggingface-hub
-        time hf download The-OpenROAD-Project/ORAssistant_RAG_Dataset --quiet \
-          --repo-type dataset --revision 0cc9586013d96a8e158e83dd6608e9597d4e4883 --local-dir ./data
-        (cd evaluation && uv sync -q)
-        echo "== after dataset, postgres, and evaluation venv"; df -m /
+        echo "== after postgres"; df -m /
         cat > probe.py <<'EOF'
         import resource, sys, time
         import numpy as np
@@ -203,7 +199,7 @@ jobs:
         EOF
         (while sleep 5; do free -m | awk '/^Mem/{print $3, $7}'; done > mem.txt) &
         sampler=$!
-        docker run --name probe -i --env-file backend/.env.example orassistant-backend \
+        docker run --name probe -i --env-file backend/.env.example -e LOGLEVEL=INFO orassistant-backend \
           uv run python - < probe.py 2>&1 | grep -vE "it/s|^INFO|^$" | tail -80
         kill "$sampler"
         echo "== host memory: max used MB, min available MB"
