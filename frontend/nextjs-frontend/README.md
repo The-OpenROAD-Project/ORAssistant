@@ -8,11 +8,11 @@ This is the frontend application for ORAssistant built using Next.js.
 
 ### Prerequisites
 
-Installation has been tested with:
+Node.js 24 includes Corepack, but Node.js 25 and later do not.
+To match CI, use the Node.js major version in the [Dockerfile](Dockerfile).
+Run the `npm install -g corepack` command with the version from the `deps` stage.
 
-- Node.js >= `v22.13.0`
-- Corepack, which runs the Yarn release pinned in `package.json`. Node.js 24
-  includes it; on Node.js 25 and later, run `npm install -g corepack`.
+Corepack runs the Yarn version pinned by `packageManager` in [package.json](package.json).
 
 ### Installation
 
