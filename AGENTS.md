@@ -30,9 +30,9 @@ with it.
 
 - Pin each action to a full commit SHA and put the version in a comment.
   See the `uses` entry for `actions/checkout` in [ci.yaml](.github/workflows/ci.yaml).
-- `ci-secret.yaml` runs the paid LLM evaluation on self-hosted runners. A push
-  to `master` that matches its `push.paths` filter starts it. A maintainer
-  decides when to run it on a pull request.
+- `ci-secret.yaml` runs the paid LLM evaluation. A push to `master` that matches
+  its `push.paths` filter starts it. A maintainer decides when to run it on a
+  pull request.
 - `HF_RAG_REVISION` in `ci-secret.yaml` pins the RAG corpus on Hugging Face.
   Set it only to the commit in the job summary of a successful `upload.yml`
   run.

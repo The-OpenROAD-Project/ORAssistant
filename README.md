@@ -264,20 +264,6 @@ A waiting PR run posts its pending status only after it leaves the queue.
 A run with `judge`, `limit`, or `cases` waits in its own queue for the target.
 So it never cancels a full run, but it can run beside one.
 
-The manual `Runner live acceptance` workflow checks the Ubuntu 26.04 runner pool without application secrets or LLM calls.
-Run it from the default branch after the pool passes host verification.
-Choose `general` or `eval` and an outcome of `success`, `failure`, or `hold`.
-The failure outcome deliberately fails, and the hold outcome waits for operator cancellation.
-Each job checks Python 3.10 and 3.12 SSL, rootless Docker Compose, and access restrictions.
-The eval probe binds port 8000 on loopback, so run it only when that slot is idle.
-The job leaves a home marker, a tool-cache marker, and a Compose service for the runner supervisor to remove.
-After each outcome, verify that the old registration and its generation data are gone and a fresh runner is online.
-This fixture does not test application answer quality.
-
-```sh
-gh workflow run runner-live-acceptance.yml --repo The-OpenROAD-Project/ORAssistant --ref master -f slot=general -f outcome=success
-```
-
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) to set up, check, and submit a change.
