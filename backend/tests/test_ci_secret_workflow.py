@@ -574,7 +574,7 @@ def test_commit_comment_step_uses_the_github_token() -> None:
 
 
 def test_evals_share_one_queue_per_target() -> None:
-    # Each master push starts a paid eval on the self-hosted runners. Queue at
+    # Each master push that matches the path filter starts a paid eval. Queue at
     # the workflow level so runs enter the queue before lint or test finish
     # jitter can reorder them. One run executes at a time per target; a
     # started run finishes, and the last run to enter the queue waits.
@@ -1010,37 +1010,16 @@ def test_push_paths_start_eval_only_for_application_inputs(
     assert _push_starts_eval(path) is starts
 
 
-def test_live_acceptance_has_a_manual_unprivileged_workflow_contract() -> None:
-    """Check routing and permissions; real jobs verify runner behavior."""
+@pytest.mark.parametrize(
+    "path", sorted(WORKFLOWS_DIR.glob("*.y*ml")), ids=lambda p: p.name
+)
+def test_every_job_uses_a_github_hosted_runner(path: Path) -> None:
+    """No job, the paid eval included, needs a dedicated runner."""
     yaml = pytest.importorskip("yaml")
-    source = (WORKFLOWS_DIR / "runner-live-acceptance.yml").read_text()
-    workflow = yaml.safe_load(source)
-
-    assert set(workflow[True]) == {"workflow_dispatch"}
-    assert workflow["permissions"] == {"contents": "read"}
-    assert "secrets." not in source
-    job = workflow["jobs"]["acceptance"]
-    assert "github.event.repository.default_branch" in job["if"]
-    assert job["runs-on"] == (
-        "${{ inputs.slot == 'eval' && 'self-hosted-ubuntu-26.04-eval' "
-        "|| 'self-hosted-ubuntu-26.04' }}"
-    )
-    assert job["timeout-minutes"] == 15
-
-
-@pytest.mark.parametrize("name", ["ci.yaml", "ci-secret.yaml"])
-def test_only_the_paid_eval_uses_a_self_hosted_runner(name: str) -> None:
-    """The self-hosted pool is shared; GitHub-hosted runners do the rest."""
-    yaml = pytest.importorskip("yaml")
-    jobs = yaml.safe_load((WORKFLOWS_DIR / name).read_text())["jobs"]
+    jobs = yaml.safe_load(path.read_text())["jobs"]
 
     for job_name, job in jobs.items():
-        expected = (
-            "self-hosted-ubuntu-26.04-eval"
-            if job_name == "docker-eval"
-            else "ubuntu-26.04"
-        )
-        assert job["runs-on"] == expected, job_name
+        assert job["runs-on"] == "ubuntu-26.04", job_name
 
 
 def _results_json(status: str) -> str:
