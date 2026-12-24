@@ -1,5 +1,6 @@
 import json
 import socket
+from unittest.mock import AsyncMock, Mock
 
 import httpx
 import pytest
@@ -43,6 +44,17 @@ def test_older_models_use_the_configured_location(
         "vertexai": True,
         "location": expected,
     }
+
+
+@pytest.mark.parametrize("version", ["1.5_pro", "invalid"])
+def test_unsupported_gemini_version(
+    monkeypatch: pytest.MonkeyPatch, version: str
+) -> None:
+    monkeypatch.setenv("LLM_MODEL", "gemini")
+    monkeypatch.setenv("GOOGLE_GEMINI", version)
+
+    with pytest.raises(ValueError, match=version):
+        setup_llm()
 
 
 class TestVertexRequests:
@@ -99,6 +111,12 @@ class TestVertexRequests:
         [
             ("gemini-3.6-flash", "aiplatform.googleapis.com", "global", None),
             (
+                "gemini-2.5-pro",
+                "us-central1-aiplatform.googleapis.com",
+                "us-central1",
+                1.0,
+            ),
+            (
                 "gemini-2.5-flash",
                 "us-central1-aiplatform.googleapis.com",
                 "us-central1",
@@ -135,6 +153,37 @@ class TestVertexRequests:
         # Gemini 3.6 Flash uses fixed sampling, so omit the temperature.
         generation_config = json.loads(request.content).get("generationConfig", {})
         assert generation_config.get("temperature") == temperature
+
+    @pytest.mark.parametrize(
+        ("model_name", "size", "expected"),
+        [
+            ("publishers/google/models/gemini-embedding-001", 100, [1] * 6),
+            ("gemini-embedding-2-preview", 100, [1] * 6),
+            ("text-embedding-004", 100, [5, 1]),
+            ("text-embedding-004", 3, [3, 3]),
+        ],
+    )
+    async def test_vertex_batch_sizes(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        model_name: str,
+        size: int,
+        expected: list[int],
+    ) -> None:
+        embeddings = create_embedding_model("GOOGLE_VERTEXAI", model_name)
+        client = Mock()
+        result = Mock(embeddings=[Mock(values=[0.1])])
+        client.models.embed_content.return_value = result
+        client.aio.models.embed_content = AsyncMock(return_value=result)
+        monkeypatch.setattr(embeddings, "client", client)
+        texts = [str(i) for i in range(6)]
+
+        embeddings.embed_documents(texts, batch_size=size)
+        await embeddings.aembed_documents(texts, batch_size=size)
+
+        for api in (client.models, client.aio.models):
+            calls = api.embed_content.call_args_list
+            assert [len(call.kwargs["contents"]) for call in calls] == expected
 
     def test_embeddings(self, requests: list[httpx.Request]) -> None:
         embeddings = create_embedding_model("GOOGLE_VERTEXAI", "gemini-embedding-001")

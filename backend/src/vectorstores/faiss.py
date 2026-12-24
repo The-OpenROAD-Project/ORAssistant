@@ -73,14 +73,24 @@ class _RetryingGoogleGenerativeAIEmbeddings(GoogleGenerativeAIEmbeddings):
 
 
 class _VertexEmbeddings(_RetryingGoogleGenerativeAIEmbeddings):
+    def _batch_size(self, requested: int) -> int:
+        # The Vertex client accepts one text for Gemini embeddings and up
+        # to five for other text models. Model names can include a path.
+        model = self.model.rsplit("/", 1)[-1]
+        return 1 if model.startswith("gemini-embedding") else min(requested, 5)
+
     def embed_documents(
         self, texts: list[str], *, batch_size: int = 5, **kwargs: Any
     ) -> list[list[float]]:
-        # Vertex predict accepts one text for gemini-embedding-001 and up to
-        # five for other text embedding models.
-        limit = 1 if self.model == "gemini-embedding-001" else 5
         return super().embed_documents(
-            texts, batch_size=min(batch_size, limit), **kwargs
+            texts, batch_size=self._batch_size(batch_size), **kwargs
+        )
+
+    async def aembed_documents(
+        self, texts: list[str], *, batch_size: int = 5, **kwargs: Any
+    ) -> list[list[float]]:
+        return await super().aembed_documents(
+            texts, batch_size=self._batch_size(batch_size), **kwargs
         )
 
 

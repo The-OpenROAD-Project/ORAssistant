@@ -18,7 +18,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from ...agents.retriever_graph import RetrieverGraph
-from ...tools.vertex_models import vertex_model_kwargs
+from ...tools.vertex_models import create_vertex_chat
 from ...database import get_db
 from ...database import crud
 from ..models.response_model import (
@@ -95,24 +95,7 @@ if os.getenv("LLM_MODEL") == "ollama":
     llm = ChatOllama(model=model_name, temperature=llm_temp)
 
 elif os.getenv("LLM_MODEL") == "gemini":
-    gemini_model = os.getenv("GOOGLE_GEMINI")
-    if gemini_model in {"1_pro", "1.5_flash", "1.5_pro"}:
-        raise ValueError(
-            f"The selected Gemini model '{gemini_model}' (version 1.0–1.5) is disabled. "
-            "Please upgrade to version 2.0 or higher (e.g., 3.6_flash, 2.5_pro)."
-        )
-    elif gemini_model == "3.6_flash":
-        llm = ChatGoogleGenerativeAI(**vertex_model_kwargs("gemini-3.6-flash"))
-    elif gemini_model == "2.5_flash":
-        llm = ChatGoogleGenerativeAI(
-            **vertex_model_kwargs("gemini-2.5-flash"), temperature=llm_temp
-        )
-    elif gemini_model == "2.5_pro":
-        llm = ChatGoogleGenerativeAI(
-            **vertex_model_kwargs("gemini-2.5-pro"), temperature=llm_temp
-        )
-    else:
-        raise ValueError("GOOGLE_GEMINI environment variable not set to a valid value.")
+    llm = create_vertex_chat(llm_temp)
 
 else:
     raise ValueError("LLM_MODEL environment variable not set to a valid value.")

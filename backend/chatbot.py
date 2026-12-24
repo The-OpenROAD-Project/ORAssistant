@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from src.agents.retriever_graph import RetrieverGraph
 from src.database import get_db, init_database
 from src.database import crud
-from src.tools.vertex_models import vertex_model_kwargs
+from src.tools.vertex_models import create_vertex_chat
 
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_ollama import ChatOllama
@@ -32,21 +32,7 @@ def setup_llm() -> ChatGoogleGenerativeAI | ChatOllama:
         return ChatOllama(model=model, temperature=temp)
 
     elif os.getenv("LLM_MODEL") == "gemini":
-        gemini = os.getenv("GOOGLE_GEMINI")
-        if gemini in {"1_pro", "1.5_flash", "1.5_pro"}:
-            raise ValueError(f"Gemini {gemini} (v1.0-1.5) disabled. Use v2.0+")
-        elif gemini == "3.6_flash":
-            return ChatGoogleGenerativeAI(**vertex_model_kwargs("gemini-3.6-flash"))
-        elif gemini == "2.5_flash":
-            return ChatGoogleGenerativeAI(
-                **vertex_model_kwargs("gemini-2.5-flash"), temperature=temp
-            )
-        elif gemini == "2.5_pro":
-            return ChatGoogleGenerativeAI(
-                **vertex_model_kwargs("gemini-2.5-pro"), temperature=temp
-            )
-        else:
-            raise ValueError(f"Invalid GOOGLE_GEMINI value: {gemini}")
+        return create_vertex_chat(temp)
 
     else:
         raise ValueError(f"Invalid LLM_MODEL: {os.getenv('LLM_MODEL')}")
