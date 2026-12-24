@@ -74,9 +74,11 @@ class TestVertexRequests:
         def reply(_: httpx.HTTPTransport, request: httpx.Request) -> httpx.Response:
             sent.append(request)
             if request.url.path.endswith(":predict"):
-                (instance,) = json.loads(request.content)["instances"]
-                value = 1.0 if instance["content"] == "second" else 0.0
-                body: dict = {"predictions": [{"embeddings": {"values": [value, 1.0]}}]}
+                body: dict = {
+                    "predictions": [{"embeddings": {"values": [len(sent), 1.0]}}]
+                }
+            elif request.url.path.endswith(":embedContent"):
+                body = {"embedding": {"values": [len(sent), 1.0]}}
             else:
                 parts = [{"text": "Run "}, {"text": "make."}]
                 body = {
@@ -138,20 +140,29 @@ class TestVertexRequests:
         embeddings = create_embedding_model("GOOGLE_VERTEXAI", "gemini-embedding-001")
 
         assert embeddings.embed_documents(["first", "second"]) == [
-            [0.0, 1.0],
             [1.0, 1.0],
+            [2.0, 1.0],
         ]
-        assert embeddings.embed_query("question") == [0.0, 1.0]
+        assert embeddings.embed_query("question") == [3.0, 1.0]
 
-        for request in requests:
-            assert request.url.path == (
+        expected = [
+            ("first", "RETRIEVAL_DOCUMENT"),
+            ("second", "RETRIEVAL_DOCUMENT"),
+            ("question", "RETRIEVAL_QUERY"),
+        ]
+        for request, (text, task) in zip(requests, expected, strict=True):
+            path, method = request.url.path.rsplit(":", 1)
+            assert path == (
                 f"{VERTEX_PREFIX}/us-central1/publishers/google/models/"
-                "gemini-embedding-001:predict"
+                "gemini-embedding-001"
             )
             assert request.headers["authorization"] == "Bearer adc-token"
             assert "x-goog-api-key" not in request.headers
-        assert [json.loads(r.content)["instances"] for r in requests] == [
-            [{"content": "first", "task_type": "RETRIEVAL_DOCUMENT"}],
-            [{"content": "second", "task_type": "RETRIEVAL_DOCUMENT"}],
-            [{"content": "question", "task_type": "RETRIEVAL_QUERY"}],
-        ]
+            payload = json.loads(request.content)
+            # google-genai 3 uses embedContent for Gemini on Vertex AI.
+            if method == "embedContent":
+                assert payload["content"]["parts"] == [{"text": text}]
+                assert payload["embedContentConfig"]["taskType"] == task
+            else:
+                assert method == "predict"
+                assert payload["instances"] == [{"content": text, "task_type": task}]
