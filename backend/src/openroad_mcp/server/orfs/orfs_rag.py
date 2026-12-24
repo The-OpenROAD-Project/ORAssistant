@@ -4,10 +4,10 @@ from src.openroad_mcp.server.orfs.orfs_tools import ORFS
 
 from typing import Tuple
 from langchain_ollama import ChatOllama
-from langchain_google_vertexai import ChatVertexAI
+from langchain_google_genai import ChatGoogleGenerativeAI
 from src.chains.hybrid_retriever_chain import HybridRetrieverChain
 from src.tools.format_docs import format_docs
-from src.tools.vertex_models import vertex_chat_kwargs
+from src.tools.vertex_models import vertex_model_kwargs
 
 
 class ORFSRag(ORFS):
@@ -69,7 +69,6 @@ class ORFSRag(ORFS):
     }
     search_k = int(os.getenv("SEARCH_K", 10))
     chunk_size = int(os.getenv("CHUNK_SIZE", 4000))
-    # llm: ChatGoogleGenerativeAI | ChatVertexAI | ChatOllama
 
     llm_temp_str = os.getenv("LLM_TEMP")
     if llm_temp_str is not None:
@@ -87,16 +86,14 @@ class ORFSRag(ORFS):
                 "Please upgrade to version 2.0 or higher (e.g., 3.6_flash, 2.5_flash, 2.5_pro)."
             )
         elif gemini_model == "3.6_flash":
-            ORFS.llm = ChatVertexAI(
-                **vertex_chat_kwargs("gemini-3.6-flash"), temperature=llm_temp
-            )
+            ORFS.llm = ChatGoogleGenerativeAI(**vertex_model_kwargs("gemini-3.6-flash"))
         elif gemini_model == "2.5_flash":
-            ORFS.llm = ChatVertexAI(
-                **vertex_chat_kwargs("gemini-2.5-flash"), temperature=llm_temp
+            ORFS.llm = ChatGoogleGenerativeAI(
+                **vertex_model_kwargs("gemini-2.5-flash"), temperature=llm_temp
             )
         elif gemini_model == "2.5_pro":
-            ORFS.llm = ChatVertexAI(
-                **vertex_chat_kwargs("gemini-2.5-pro"), temperature=llm_temp
+            ORFS.llm = ChatGoogleGenerativeAI(
+                **vertex_model_kwargs("gemini-2.5-pro"), temperature=llm_temp
             )
         else:
             raise ValueError(

@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 from typing import Any, AsyncGenerator, Optional
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
-from langchain_google_vertexai import ChatVertexAI
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_ollama import ChatOllama
 from langchain_core.messages import AIMessageChunk
 from starlette.concurrency import run_in_threadpool
@@ -18,7 +18,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from ...agents.retriever_graph import RetrieverGraph
-from ...tools.vertex_models import vertex_chat_kwargs
+from ...tools.vertex_models import vertex_model_kwargs
 from ...database import get_db
 from ...database import crud
 from ..models.response_model import (
@@ -88,7 +88,7 @@ embeddings_config = {"type": embeddings_type, "name": embeddings_model_name}
 
 hf_reranker: str = str(os.getenv("HF_RERANKER"))
 
-llm: ChatVertexAI | ChatOllama
+llm: ChatGoogleGenerativeAI | ChatOllama
 
 if os.getenv("LLM_MODEL") == "ollama":
     model_name = str(os.getenv("OLLAMA_MODEL"))
@@ -102,15 +102,15 @@ elif os.getenv("LLM_MODEL") == "gemini":
             "Please upgrade to version 2.0 or higher (e.g., 3.6_flash, 2.5_pro)."
         )
     elif gemini_model == "3.6_flash":
-        llm = ChatVertexAI(
-            **vertex_chat_kwargs("gemini-3.6-flash"), temperature=llm_temp
-        )
+        llm = ChatGoogleGenerativeAI(**vertex_model_kwargs("gemini-3.6-flash"))
     elif gemini_model == "2.5_flash":
-        llm = ChatVertexAI(
-            **vertex_chat_kwargs("gemini-2.5-flash"), temperature=llm_temp
+        llm = ChatGoogleGenerativeAI(
+            **vertex_model_kwargs("gemini-2.5-flash"), temperature=llm_temp
         )
     elif gemini_model == "2.5_pro":
-        llm = ChatVertexAI(**vertex_chat_kwargs("gemini-2.5-pro"), temperature=llm_temp)
+        llm = ChatGoogleGenerativeAI(
+            **vertex_model_kwargs("gemini-2.5-pro"), temperature=llm_temp
+        )
     else:
         raise ValueError("GOOGLE_GEMINI environment variable not set to a valid value.")
 
@@ -556,13 +556,14 @@ async def get_response_stream(user_input: UserInput, db: Session | None) -> Any:
                 event_data_chunk: Any = event.get("data", {})
                 message_content: Any = event_data_chunk.get("chunk", {})
                 if isinstance(message_content, AIMessageChunk):
-                    msg = message_content.content
+                    # Gemini 3 returns content as a list of blocks.
+                    msg = str(message_content.text)
                 else:
                     msg = None
 
                 if msg:
-                    chunks.append(str(msg))
-                    yield str(msg) + "\n\n"
+                    chunks.append(msg)
+                    yield msg + "\n\n"
     else:
         yield "Error: Graph is still initializing. Please retry shortly.\n\n"
         return

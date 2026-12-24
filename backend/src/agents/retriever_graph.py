@@ -5,7 +5,6 @@ from typing import Optional
 from langgraph.graph import START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_google_vertexai import ChatVertexAI
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_ollama import ChatOllama
 
@@ -26,7 +25,7 @@ logging.basicConfig(level=os.environ.get("LOGLEVEL", "INFO").upper())
 class RetrieverGraph(RAG, MCP, Arch):
     def __init__(
         self,
-        llm_model: ChatGoogleGenerativeAI | ChatVertexAI | ChatOllama,
+        llm_model: ChatGoogleGenerativeAI | ChatOllama,
         embeddings_config: dict[str, str],
         reranking_model_name: str,
         inbuilt_tool_calling: bool,
@@ -102,8 +101,10 @@ class RetrieverGraph(RAG, MCP, Arch):
                 }
             )
 
-            logging.info(response.content)
-            return {"agent_type": [response.content]}  # type: ignore
+            # Gemini 3 returns content as a list of blocks.
+            agent_type = str(response.text)
+            logging.info(agent_type)
+            return {"agent_type": [agent_type]}
 
     def fork_route(self, state: AgentState) -> str:
         """Route to the appropriate agent based on classification"""

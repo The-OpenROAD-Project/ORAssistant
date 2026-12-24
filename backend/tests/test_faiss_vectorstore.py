@@ -5,6 +5,7 @@ from unittest.mock import Mock, patch
 from langchain_community.vectorstores.utils import DistanceStrategy
 from langchain_core.documents import Document
 
+from src.tools.vertex_models import vertex_model_kwargs
 from src.vectorstores.faiss import FAISSVectorDatabase
 
 
@@ -48,7 +49,7 @@ class TestFAISSVectorDatabase:
 
     def test_init_with_google_vertexai_embeddings(self):
         """Test initialization with Google VertexAI embeddings."""
-        with patch("src.vectorstores.faiss.VertexAIEmbeddings") as mock_vertex:
+        with patch("src.vectorstores.faiss._VertexEmbeddings") as mock_vertex:
             mock_vertex.return_value = Mock()
 
             db = FAISSVectorDatabase(
@@ -57,7 +58,9 @@ class TestFAISSVectorDatabase:
             )
 
             assert db.embeddings_model_name == "textembedding-gecko@001"
-            mock_vertex.assert_called_once_with(model="textembedding-gecko@001")
+            mock_vertex.assert_called_once_with(
+                **vertex_model_kwargs("textembedding-gecko@001")
+            )
 
     def test_init_with_invalid_embeddings_type(self):
         """Test initialization with invalid embeddings type raises error."""

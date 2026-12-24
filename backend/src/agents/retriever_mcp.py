@@ -6,7 +6,6 @@ from langgraph.graph import END
 from .retriever_typing import AgentState
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.tools.base import ToolException
-from langchain_google_vertexai import ChatVertexAI
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_ollama import ChatOllama
 
@@ -14,7 +13,7 @@ from ..prompts.tool_examples import mcp_system_prompt, few_shot_examples
 
 
 class MCP:
-    llm: ChatVertexAI | ChatGoogleGenerativeAI | ChatOllama
+    llm: ChatGoogleGenerativeAI | ChatOllama
     workflow: Any
 
     # TODO: mcp breaks support for llms without toolchain i.e. json parsing

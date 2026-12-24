@@ -4,7 +4,6 @@ from typing import Optional, Tuple, Any, Union
 from langchain_core.runnables import RunnableParallel, RunnablePassthrough
 from langchain_core.documents import Document
 from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain_google_vertexai import ChatVertexAI
 from langchain_ollama import ChatOllama
 
 from ..vectorstores.faiss import EmbeddingModel, FAISSVectorDatabase
@@ -16,9 +15,7 @@ class SimilarityRetrieverChain(BaseChain):
 
     def __init__(
         self,
-        llm_model: Optional[
-            Union[ChatGoogleGenerativeAI, ChatVertexAI, ChatOllama]
-        ] = None,
+        llm_model: Optional[Union[ChatGoogleGenerativeAI, ChatOllama]] = None,
         prompt_template_str: Optional[str] = None,
         vector_db: Optional[FAISSVectorDatabase] = None,
         markdown_docs_path: Optional[list[str]] = None,

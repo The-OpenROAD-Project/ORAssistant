@@ -286,3 +286,12 @@ class TestRagAgentToolSelection:
         result = graph.rag_agent(self._make_state())
 
         assert result == {"tools": []}
+
+    def test_classify_reads_content_blocks(self):
+        """Gemini 3 replies carry a list of blocks, but the route is a string."""
+        fake_llm = RunnableLambda(
+            lambda _: AIMessage(content=[{"type": "text", "text": "rag_agent"}])
+        )
+        graph = self._make_graph(fake_llm)
+
+        assert graph.classify(self._make_state()) == {"agent_type": ["rag_agent"]}

@@ -6,7 +6,6 @@ from langchain_classic.retrievers import EnsembleRetriever
 from langchain_classic.retrievers import ContextualCompressionRetriever
 from langchain_core.runnables import RunnableParallel, RunnablePassthrough
 from langchain_community.cross_encoders import HuggingFaceCrossEncoder
-from langchain_google_vertexai import ChatVertexAI
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_ollama import ChatOllama
 from langchain_classic.retrievers.document_compressors import CrossEncoderReranker
@@ -22,9 +21,7 @@ class HybridRetrieverChain(BaseChain):
     def __init__(
         self,
         embeddings_config: Optional[dict[str, str]] = None,
-        llm_model: Optional[
-            Union[ChatGoogleGenerativeAI, ChatVertexAI, ChatOllama]
-        ] = None,
+        llm_model: Optional[Union[ChatGoogleGenerativeAI, ChatOllama]] = None,
         prompt_template_str: Optional[str] = None,
         vector_db: Optional[FAISSVectorDatabase] = None,
         markdown_docs_path: Optional[list[str]] = None,

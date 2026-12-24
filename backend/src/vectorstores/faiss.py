@@ -8,7 +8,6 @@ from langchain_community.vectorstores import FAISS
 from langchain_community.vectorstores.utils import DistanceStrategy
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
-from langchain_google_vertexai import VertexAIEmbeddings
 from langchain_core.documents import Document
 from tenacity import (
     RetryCallState,
@@ -22,6 +21,7 @@ from ..tools.process_md import process_md
 from ..tools.process_pdf import process_pdf_docs
 from ..tools.process_html import process_html
 from ..tools.process_json import generate_knowledge_base
+from ..tools.vertex_models import vertex_model_kwargs
 
 logging.basicConfig(level=os.environ.get("LOGLEVEL", "INFO").upper())
 
@@ -72,9 +72,19 @@ class _RetryingGoogleGenerativeAIEmbeddings(GoogleGenerativeAIEmbeddings):
         return super().embed_query(text, **kwargs)
 
 
-EmbeddingModel = Union[
-    HuggingFaceEmbeddings, GoogleGenerativeAIEmbeddings, VertexAIEmbeddings
-]
+class _VertexEmbeddings(_RetryingGoogleGenerativeAIEmbeddings):
+    def embed_documents(
+        self, texts: list[str], *, batch_size: int = 5, **kwargs: Any
+    ) -> list[list[float]]:
+        # Vertex predict accepts one text for gemini-embedding-001 and up to
+        # five for other text embedding models.
+        limit = 1 if self.model == "gemini-embedding-001" else 5
+        return super().embed_documents(
+            texts, batch_size=min(batch_size, limit), **kwargs
+        )
+
+
+EmbeddingModel = Union[HuggingFaceEmbeddings, GoogleGenerativeAIEmbeddings]
 
 
 def create_embedding_model(
@@ -92,7 +102,7 @@ def create_embedding_model(
         )
     if embeddings_type == "GOOGLE_VERTEXAI":
         logging.info("Using Google VertexAI embeddings...")
-        return VertexAIEmbeddings(model=model_name)
+        return _VertexEmbeddings(**vertex_model_kwargs(model_name))
     if embeddings_type == "HF":
         logging.info("Using HuggingFace embeddings...")
         return HuggingFaceEmbeddings(

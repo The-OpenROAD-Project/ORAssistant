@@ -21,7 +21,6 @@ dependencies = [
     "langchain-community>=0.4.2",
     "langchain-google-community[vertexaisearch]>=5.1.1",
     "langchain-google-genai>=4.4.3",
-    "langchain-google-vertexai>=3.3.0",
     "langchain-huggingface>=1.2.3",
     "langchain-mcp-adapters>=0.3.2",
     "langchain-ollama>=1.2.0",

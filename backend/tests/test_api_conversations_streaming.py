@@ -124,6 +124,33 @@ class TestStreamingEndpoint:
         assert "OpenROAD is a tool." in messages[1].content
 
     @pytest.mark.asyncio
+    async def test_get_response_stream_reads_content_blocks(
+        self, db_session: Session, mock_retriever_graph, sample_user_input: UserInput
+    ):
+        """Gemini 3 chunks carry a list of blocks, and a block without text is skipped."""
+        from src.api.routers.conversations import get_response_stream
+
+        async def mock_astream_events(*args, **kwargs):
+            yield {"event": "on_chat_model_end", "data": {}}
+            for block in (
+                {"type": "text", "text": "OpenROAD is "},
+                {"type": "thinking", "thinking": "hidden"},
+                {"type": "text", "text": "a tool.", "extras": {"signature": "c2ln"}},
+            ):
+                yield {
+                    "event": "on_chat_model_stream",
+                    "data": {"chunk": AIMessageChunk(content=[block])},
+                }
+
+        mock_retriever_graph.astream_events = mock_astream_events
+
+        chunks = [c async for c in get_response_stream(sample_user_input, db_session)]
+
+        assert chunks[:-1] == ["OpenROAD is \n\n", "a tool.\n\n"]
+        (conversation,) = crud.get_all_conversations(db_session)
+        assert conversation.messages[1].content == "OpenROAD is a tool."
+
+    @pytest.mark.asyncio
     async def test_get_response_stream_creates_conversation(
         self, db_session: Session, mock_retriever_graph
     ):
