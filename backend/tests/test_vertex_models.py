@@ -185,6 +185,15 @@ class TestVertexRequests:
             calls = api.embed_content.call_args_list
             assert [len(call.kwargs["contents"]) for call in calls] == expected
 
+    @pytest.mark.parametrize("size", [0, -1])
+    async def test_invalid_batch_size(self, size: int) -> None:
+        embeddings = create_embedding_model("GOOGLE_VERTEXAI", "text-embedding-004")
+        # Empty input keeps the SDK from looping if zero reaches it.
+        with pytest.raises(ValueError, match="batch_size must be positive"):
+            embeddings.embed_documents([], batch_size=size)
+        with pytest.raises(ValueError, match="batch_size must be positive"):
+            await embeddings.aembed_documents([], batch_size=size)
+
     def test_embeddings(self, requests: list[httpx.Request]) -> None:
         embeddings = create_embedding_model("GOOGLE_VERTEXAI", "gemini-embedding-001")
 

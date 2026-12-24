@@ -74,6 +74,8 @@ class _RetryingGoogleGenerativeAIEmbeddings(GoogleGenerativeAIEmbeddings):
 
 class _VertexEmbeddings(_RetryingGoogleGenerativeAIEmbeddings):
     def _batch_size(self, requested: int) -> int:
+        if requested < 1:
+            raise ValueError("batch_size must be positive")
         # The Vertex client accepts one text for Gemini embeddings and up
         # to five for other text models. Model names can include a path.
         model = self.model.rsplit("/", 1)[-1]
