@@ -1,5 +1,5 @@
 [build-system]
-requires = ['setuptools>=84.2.1', 'Cython==3.0.7', 'wheel==0.48.0']
+requires = ['setuptools>=84.2.1', 'cython==3.0.7', 'wheel==0.48.0']
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -41,7 +41,7 @@ test = [
   "types-requests==2.33.0.20261030",
   "pre-commit==4.7.0",
   "ruff==0.17.7",
-  "types-Flask-Cors==6.0.0.20250809",
+  "types-flask-cors==6.0.0.20250809",
 ]
 
 [tool.mypy]

@@ -80,6 +80,9 @@ Secret CI runs them in each matching `master` push and manual dispatch that leav
 
 When you change a dependency, update the lock file with `make lock` in that
 project's directory.
+Write package names in `pyproject.toml` in lowercase with hyphens, for example
+`flask-cors`. Dependabot [cannot update](https://github.com/dependabot/dependabot-core/issues/14119)
+a package whose name there differs from the lock file.
 
 ## Commit
 
