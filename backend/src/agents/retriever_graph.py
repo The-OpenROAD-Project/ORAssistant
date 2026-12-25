@@ -84,7 +84,6 @@ class RetrieverGraph(RAG, MCP, Arch):
             logging.info(result)
             return {"agent_type": [result]}
         elif self.inbuilt_tool_calling and not self.enable_mcp:
-            # When MCP is disabled but inbuilt tool calling is enabled, just use RAG
             logging.info("MCP disabled, defaulting to RAG agent")
             return {"agent_type": ["rag_agent"]}
         else:
@@ -111,13 +110,10 @@ class RetrieverGraph(RAG, MCP, Arch):
         agent_type = state.get("agent_type", [])
 
         if not agent_type:
-            # Default to RAG agent if no classification
             return "rag_agent"
 
-        # Return the classified agent type
         classified = agent_type[0]
 
-        # If MCP is disabled but classifier chose MCP, fall back to RAG
         if classified == "mcp_agent" and not self.enable_mcp:
             return "rag_agent"
 

@@ -30,7 +30,6 @@ from tqdm import tqdm
 eval_root_path = os.path.join(os.path.dirname(__file__), "..")
 load_dotenv(dotenv_path=os.path.join(eval_root_path, ".env"))
 
-# List of all available retrievers
 ALL_RETRIEVERS = {
     "agent-retriever": "/conversations/agent-retriever",
     "agent-retriever-reranker": "/conversations/agent-retriever",
@@ -134,7 +133,6 @@ class EvaluationHarness:
                     print("Reranker endpoint not ready, retrying...")
                     time.sleep(RETRY_INTERVAL)
                     continue
-                # All checks passed
                 return
             except requests.exceptions.RequestException:
                 print("Connection failed, retrying...")
@@ -163,7 +161,6 @@ class EvaluationHarness:
         response_times = []
         results = []
 
-        # metrics
         precision, recall, hallucination = (
             make_contextual_precision_metric(self.eval_model),
             make_contextual_recall_metric(self.eval_model),
@@ -197,7 +194,6 @@ class EvaluationHarness:
                 with tqdm.external_write_mode():
                     print(eval_cases.format_line(case), flush=True)
 
-                # works for: precision, recall, hallucination
                 retrieval_tc = LLMTestCase(
                     name=f"test_case_{index}",
                     input=question,
@@ -255,7 +251,6 @@ class EvaluationHarness:
                 f"{BUDGET_VAR}."
             ) from error
 
-        # parse deepeval results
         metrics = preprocess.read_deepeval_cache()
         run_results.write(
             run_results.RESULTS_FILE, metadata, len(results), empty_count, metrics
@@ -315,10 +310,8 @@ def build_parser() -> argparse.ArgumentParser:
 if __name__ == "__main__":
     args = build_parser().parse_args()
 
-    # Pull the dataset from huggingface hub
     dataset_revision = hf_pull.main()
 
-    # Evaluate the model on the dataset
     harness = EvaluationHarness(
         args.base_url, args.dataset, args.reranker_base_url, args.judge
     )

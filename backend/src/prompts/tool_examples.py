@@ -9,8 +9,6 @@ Your task:
 """
 
 few_shot_examples = [
-    ### Start
-    ### get_platforms
     {
         "role": "user",
         "content": "Get list of available platforms and select default plaform.",
@@ -22,8 +20,6 @@ few_shot_examples = [
   "args": {{}}
 }}""",
     },
-    ###
-    ### get_designs
     {
         "role": "user",
         "content": "Get list of available designs and select default design.",
@@ -35,8 +31,6 @@ few_shot_examples = [
   "args": {{}}
 }}""",
     },
-    ###
-    ### make
     {"role": "user", "content": "make clean_all"},
     {
         "role": "assistant",
@@ -45,8 +39,6 @@ few_shot_examples = [
   "args": {{"cmd": "clean_all"}}
 }}""",
     },
-    ###
-    ### get_stage_names
     {"role": "user", "content": "Get list of stage names available to run."},
     {
         "role": "assistant",
@@ -55,8 +47,6 @@ few_shot_examples = [
   "args": {{}}
 }}""",
     },
-    ###
-    ### jump
     {"role": "user", "content": "jump floorplan"},
     {
         "role": "assistant",
@@ -65,8 +55,6 @@ few_shot_examples = [
   "args": {{"stage": "floorplan"}}
 }}""",
     },
-    ###
-    ### jump
     {"role": "user", "content": "step"},
     {
         "role": "assistant",
@@ -75,6 +63,4 @@ few_shot_examples = [
   "args": {{}}
 }}""",
     },
-    ###
-    ### End
 ]

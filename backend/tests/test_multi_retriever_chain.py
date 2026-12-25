@@ -27,10 +27,8 @@ class TestMultiRetrieverChain:
             other_docs_path=["./data/pdf"],
         )
 
-        # Test inherited properties from BaseChain
         assert chain.llm_model == mock_llm
 
-        # Test MultiRetrieverChain specific properties
         assert chain.embeddings_config == embeddings_config
         assert chain.use_cuda is True
         assert chain.chunk_size == 1000
@@ -45,7 +43,6 @@ class TestMultiRetrieverChain:
         """Test MultiRetrieverChain initialization with minimal parameters."""
         chain = MultiRetrieverChain()
 
-        # Test defaults
         assert chain.llm_model is None
         assert chain.embeddings_config is None
         assert chain.use_cuda is False
@@ -61,7 +58,6 @@ class TestMultiRetrieverChain:
         """Test that MultiRetrieverChain properly inherits from BaseChain."""
         chain = MultiRetrieverChain()
 
-        # Should have BaseChain methods
         assert hasattr(chain, "create_llm_chain")
         assert hasattr(chain, "get_llm_chain")
 
@@ -79,7 +75,6 @@ class TestMultiRetrieverChain:
             weights=[0.3, 0.25, 0.25, 0.2],
         )
 
-        # Setup mock chain instances
         mock_docs_chain = Mock()
         mock_docs_chain.retriever = Mock()
 
@@ -92,7 +87,6 @@ class TestMultiRetrieverChain:
         mock_rtdocs_chain = Mock()
         mock_rtdocs_chain.retriever = Mock()
 
-        # Mock the SimilarityRetrieverChain constructor to return different instances
         mock_sim_chain.side_effect = [
             mock_docs_chain,
             mock_manpages_chain,
@@ -105,16 +99,13 @@ class TestMultiRetrieverChain:
 
         chain.create_multi_retriever()
 
-        # Verify all four similarity retriever chains were created
         assert mock_sim_chain.call_count == 4
 
-        # Verify embed_docs was called on all chains
         mock_docs_chain.embed_docs.assert_called_once_with(return_docs=False)
         mock_manpages_chain.embed_docs.assert_called_once_with(return_docs=False)
         mock_pdfs_chain.embed_docs.assert_called_once_with(return_docs=False)
         mock_rtdocs_chain.embed_docs.assert_called_once_with(return_docs=False)
 
-        # Verify create_similarity_retriever was called with correct search_k values
         mock_docs_chain.create_similarity_retriever.assert_called_once_with(search_k=3)
         mock_manpages_chain.create_similarity_retriever.assert_called_once_with(
             search_k=4
@@ -124,7 +115,6 @@ class TestMultiRetrieverChain:
             search_k=6
         )
 
-        # Verify ensemble retriever was created with correct parameters
         mock_ensemble.assert_called_once_with(
             retrievers=[
                 mock_docs_chain.retriever,
@@ -142,12 +132,11 @@ class TestMultiRetrieverChain:
         """Test creating multi retriever when some retrievers are None."""
         chain = MultiRetrieverChain()
 
-        # Setup mock chain instances where one retriever is None
         mock_docs_chain = Mock()
         mock_docs_chain.retriever = Mock()
 
         mock_manpages_chain = Mock()
-        mock_manpages_chain.retriever = None  # This one is None
+        mock_manpages_chain.retriever = None
 
         mock_pdfs_chain = Mock()
         mock_pdfs_chain.retriever = Mock()
@@ -164,17 +153,6 @@ class TestMultiRetrieverChain:
 
         chain.create_multi_retriever()
 
-        # Ensemble retriever should not be created when any retriever is None
-        # The retriever attribute should remain as set in __init__
-        # Since we don't have access to the original value, we can't assert its specific value
-        # But we can verify the method completed without error
-
-    # Commented out due to EnsembleRetriever validation complexity with mocked retrievers
-    # @patch('src.chains.multi_retriever_chain.SimilarityRetrieverChain')
-    # def test_similarity_chain_configurations(self, mock_sim_chain):
-    #     """Test that similarity chains are configured with correct parameters."""
-    #     pass
-
     @patch("src.chains.multi_retriever_chain.RunnableParallel")
     @patch("src.chains.multi_retriever_chain.RunnablePassthrough")
     def test_create_llm_chain(self, mock_passthrough, mock_parallel):
@@ -182,7 +160,6 @@ class TestMultiRetrieverChain:
         chain = MultiRetrieverChain()
         chain.retriever = Mock()
 
-        # Mock the parent create_llm_chain method
         with patch("src.chains.base_chain.BaseChain.create_llm_chain"):
             mock_parallel_instance = Mock()
             mock_parallel.return_value = mock_parallel_instance
@@ -190,28 +167,23 @@ class TestMultiRetrieverChain:
 
             chain.create_llm_chain()
 
-            # Verify RunnableParallel was created with correct structure
             mock_parallel.assert_called_once_with(
                 {"context": chain.retriever, "question": mock_passthrough.return_value}
             )
 
     def test_search_k_parameter_validation(self):
         """Test different search_k parameter configurations."""
-        # Test custom search_k
         chain = MultiRetrieverChain(search_k=[10, 8, 6, 4])
         assert chain.search_k == [10, 8, 6, 4]
 
-        # Test default search_k
         chain = MultiRetrieverChain()
         assert chain.search_k == [5, 5, 5, 5]
 
     def test_weights_parameter_validation(self):
         """Test different weights parameter configurations."""
-        # Test custom weights
         chain = MultiRetrieverChain(weights=[0.4, 0.3, 0.2, 0.1])
         assert chain.weights == [0.4, 0.3, 0.2, 0.1]
 
-        # Test default weights
         chain = MultiRetrieverChain()
         assert chain.weights == [0.25, 0.25, 0.25, 0.25]
 
@@ -220,7 +192,6 @@ class TestMultiRetrieverChain:
         """Test the complete inheritance chain."""
         chain = MultiRetrieverChain()
 
-        # Should inherit from BaseChain
         from src.chains.base_chain import BaseChain
 
         assert isinstance(chain, BaseChain)
@@ -228,7 +199,6 @@ class TestMultiRetrieverChain:
     @pytest.mark.integration
     def test_multi_retriever_chain_realistic_workflow(self):
         """Test MultiRetrieverChain with realistic configuration."""
-        # Create chain with realistic parameters
         embeddings_config = {"type": "HF", "name": "all-MiniLM-L6-v2"}
         chain = MultiRetrieverChain(
             embeddings_config=embeddings_config,
@@ -241,7 +211,6 @@ class TestMultiRetrieverChain:
             html_docs_path=["./data/html"],
         )
 
-        # Test that configuration is properly set
         assert chain.embeddings_config == embeddings_config
         assert chain.chunk_size == 500
         assert chain.search_k == [8, 6, 4, 2]
@@ -260,7 +229,6 @@ class TestMultiRetrieverChain:
             llm_model=mock_llm, prompt_template_str=prompt_template
         )
 
-        # Verify parent class received the parameters
         assert chain.llm_model == mock_llm
 
     def test_document_paths_independence(self):
@@ -279,20 +247,16 @@ class TestMultiRetrieverChain:
 
     def test_cuda_parameter(self):
         """Test CUDA parameter configuration."""
-        # Test with CUDA enabled
         chain = MultiRetrieverChain(use_cuda=True)
         assert chain.use_cuda is True
 
-        # Test with CUDA disabled (default)
         chain = MultiRetrieverChain()
         assert chain.use_cuda is False
 
     def test_chunk_size_parameter(self):
         """Test chunk_size parameter configuration."""
-        # Test custom chunk_size
         chain = MultiRetrieverChain(chunk_size=1000)
         assert chain.chunk_size == 1000
 
-        # Test default chunk_size
         chain = MultiRetrieverChain()
         assert chain.chunk_size == 500

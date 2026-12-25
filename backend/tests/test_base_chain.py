@@ -63,10 +63,8 @@ class TestBaseChain:
 
         chain = BaseChain(llm_model=mock_llm, prompt_template_str=prompt_template)
 
-        # Chain should be None initially
         assert chain.llm_chain is None
 
-        # Getting the chain should create it
         result = chain.get_llm_chain()
 
         assert result is not None
@@ -79,11 +77,9 @@ class TestBaseChain:
 
         chain = BaseChain(llm_model=mock_llm, prompt_template_str=prompt_template)
 
-        # Create the chain first
         chain.create_llm_chain()
         existing_chain = chain.llm_chain
 
-        # Getting the chain should return the same instance
         result = chain.get_llm_chain()
 
         assert result is existing_chain
@@ -125,6 +121,5 @@ class TestBaseChain:
         assert hasattr(chain, "prompt_template")
         assert isinstance(chain.prompt_template, ChatPromptTemplate)
 
-        # Test that the template can be formatted
         formatted = chain.prompt_template.format(query="What is OpenROAD?")
         assert "What is OpenROAD?" in formatted

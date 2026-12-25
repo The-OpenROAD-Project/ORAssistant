@@ -17,7 +17,6 @@ mock_graph_global = MagicMock()
 mock_rg_instance.graph = mock_graph_global
 
 with patch("src.agents.retriever_graph.RetrieverGraph", return_value=mock_rg_instance):
-    # Import after patching
     from src.api.routers import conversations  # noqa: F401
 
 
@@ -35,14 +34,11 @@ def db_session():
 @pytest.fixture
 def mock_retriever_graph():
     """Mock RetrieverGraph for streaming tests."""
-    # Reset the mock for each test
     mock_graph_global.reset_mock()
-    # Set up the lazy-loaded graph so get_graph() returns the mock
     conversations._rg = mock_rg_instance
     conversations._rg_started.set()
     conversations._rg_ready.set()
     yield mock_graph_global
-    # Teardown: reset graph state for next test
     conversations.reset_graph_state_for_testing()
 
 
@@ -67,9 +63,7 @@ class TestStreamingEndpoint:
         """Test basic streaming response generation."""
         from src.api.routers.conversations import get_response_stream
 
-        # Mock stream events
         async def mock_astream_events(*args, **kwargs):
-            # Simulate retriever events
             yield {
                 "event": "on_retriever_end",
                 "data": {
@@ -79,9 +73,7 @@ class TestStreamingEndpoint:
                     ]
                 },
             }
-            # Simulate first LLM call end
             yield {"event": "on_chat_model_end", "data": {}}
-            # Simulate second LLM call streaming
             yield {
                 "event": "on_chat_model_stream",
                 "data": {"chunk": AIMessageChunk(content="OpenROAD ")},
@@ -97,12 +89,10 @@ class TestStreamingEndpoint:
 
         mock_retriever_graph.astream_events = mock_astream_events
 
-        # Collect streamed chunks
         chunks = []
         async for chunk in get_response_stream(sample_user_input, db_session):
             chunks.append(chunk)
 
-        # Verify chunks
         assert len(chunks) > 0
         assert any("OpenROAD " in chunk for chunk in chunks)
         assert any("is a " in chunk for chunk in chunks)
@@ -110,7 +100,6 @@ class TestStreamingEndpoint:
         assert any("Sources:" in chunk for chunk in chunks)
         assert any("example.com/doc1" in chunk for chunk in chunks)
 
-        # Verify conversation and messages were created
         all_conversations = crud.get_all_conversations(db_session)
         assert len(all_conversations) == 1
         conversation = all_conversations[0]
@@ -175,7 +164,6 @@ class TestStreamingEndpoint:
         async for chunk in get_response_stream(user_input, db_session):
             chunks.append(chunk)
 
-        # Verify conversation was created
         all_conversations = crud.get_all_conversations(db_session)
         assert len(all_conversations) == 1
 
@@ -186,7 +174,6 @@ class TestStreamingEndpoint:
         """Test streaming with existing chat history."""
         from src.api.routers.conversations import get_response_stream
 
-        # Create existing conversation with messages
         conv_uuid = uuid4()
         _conv = crud.create_conversation(
             db_session, conversation_uuid=conv_uuid, title="Test"
@@ -223,7 +210,6 @@ class TestStreamingEndpoint:
         async for chunk in get_response_stream(user_input, db_session):
             chunks.append(chunk)
 
-        # Verify chat history was included in inputs
         assert len(captured_inputs) == 1
         assert "chat_history" in captured_inputs[0]
         chat_history = captured_inputs[0]["chat_history"]
@@ -238,14 +224,12 @@ class TestStreamingEndpoint:
         from src.api.routers.conversations import get_response_stream
 
         async def mock_astream_events(*args, **kwargs):
-            # First retrieval
             yield {
                 "event": "on_retriever_start",
                 "data": {
                     "output": [Mock(metadata={"url": "https://example.com/doc1"})]
                 },
             }
-            # Second retrieval
             yield {
                 "event": "on_retriever_end",
                 "data": {
@@ -267,7 +251,6 @@ class TestStreamingEndpoint:
         async for chunk in get_response_stream(sample_user_input, db_session):
             chunks.append(chunk)
 
-        # Verify all unique URLs are in sources
         sources_chunk = [c for c in chunks if "Sources:" in c][0]
         assert "doc1" in sources_chunk
         assert "doc2" in sources_chunk
@@ -304,7 +287,6 @@ class TestStreamingEndpoint:
             chunks.append(chunk)
 
         sources_chunk = [c for c in chunks if "Sources:" in c][0]
-        # Count occurrences of doc1
         doc1_count = sources_chunk.count("doc1")
         assert doc1_count == 1
 
@@ -316,13 +298,11 @@ class TestStreamingEndpoint:
         from src.api.routers.conversations import get_response_stream
 
         async def mock_astream_events(*args, **kwargs):
-            # First LLM call - should be skipped
             yield {
                 "event": "on_chat_model_stream",
                 "data": {"chunk": AIMessageChunk(content="SHOULD_NOT_APPEAR")},
             }
             yield {"event": "on_chat_model_end", "data": {}}
-            # Second LLM call - should be included
             yield {
                 "event": "on_chat_model_stream",
                 "data": {"chunk": AIMessageChunk(content="SHOULD_APPEAR")},
@@ -347,12 +327,10 @@ class TestStreamingEndpoint:
 
         async def mock_astream_events(*args, **kwargs):
             yield {"event": "on_chat_model_end", "data": {}}
-            # Send non-AIMessageChunk
             yield {
                 "event": "on_chat_model_stream",
-                "data": {"chunk": "plain_string"},  # Not an AIMessageChunk
+                "data": {"chunk": "plain_string"},
             }
-            # Send valid AIMessageChunk
             yield {
                 "event": "on_chat_model_stream",
                 "data": {"chunk": AIMessageChunk(content="Valid content")},
@@ -364,7 +342,6 @@ class TestStreamingEndpoint:
         async for chunk in get_response_stream(sample_user_input, db_session):
             chunks.append(chunk)
 
-        # Should only include valid AIMessageChunk
         content_chunks = [c for c in chunks if "Sources:" not in c]
         assert any("Valid content" in c for c in content_chunks)
 
@@ -397,7 +374,6 @@ class TestStreamingEndpoint:
         async for chunk in get_response_stream(sample_user_input, db_session):
             chunks.append(chunk)
 
-        # Verify context sources in database
         all_conversations = crud.get_all_conversations(db_session)
         conversation = all_conversations[0]
         assistant_message = [m for m in conversation.messages if m.role == "assistant"][
@@ -418,7 +394,7 @@ class TestStreamingEndpoint:
         """Test that conversation title is truncated to 100 characters."""
         from src.api.routers.conversations import get_response_stream
 
-        long_query = "A" * 150  # 150 characters
+        long_query = "A" * 150
         user_input = UserInput(query=long_query, conversation_uuid=None)
 
         async def mock_astream_events(*args, **kwargs):
@@ -469,14 +445,12 @@ class TestStreamingEndpoint:
         """Test behavior when graph is not initialized."""
         from src.api.routers.conversations import get_response_stream
 
-        # Reset to simulate a fresh process where the graph hasn't been started yet
         conversations.reset_graph_state_for_testing()
 
         chunks = []
         async for chunk in get_response_stream(sample_user_input, db_session):
             chunks.append(chunk)
 
-        # When graph is None, the stream yields an error and returns early
         assert any("still initializing" in c for c in chunks)
 
     @pytest.mark.asyncio
@@ -488,12 +462,10 @@ class TestStreamingEndpoint:
 
         async def mock_astream_events(*args, **kwargs):
             yield {"event": "on_chat_model_end", "data": {}}
-            # Empty content
             yield {
                 "event": "on_chat_model_stream",
                 "data": {"chunk": AIMessageChunk(content="")},
             }
-            # Valid content
             yield {
                 "event": "on_chat_model_stream",
                 "data": {"chunk": AIMessageChunk(content="Valid")},
@@ -505,7 +477,6 @@ class TestStreamingEndpoint:
         async for chunk in get_response_stream(sample_user_input, db_session):
             chunks.append(chunk)
 
-        # Should only stream non-empty content
         content_chunks = [c for c in chunks if "Sources:" not in c and c.strip()]
         assert all("Valid" in c for c in content_chunks if c.strip())
 
@@ -517,7 +488,6 @@ class TestStreamingEndpoint:
         from src.api.routers.conversations import get_response_stream
 
         async def mock_astream_events(*args, **kwargs):
-            # No retriever events
             yield {"event": "on_chat_model_end", "data": {}}
             yield {
                 "event": "on_chat_model_stream",
@@ -530,7 +500,6 @@ class TestStreamingEndpoint:
         async for chunk in get_response_stream(sample_user_input, db_session):
             chunks.append(chunk)
 
-        # Should still have a Sources line (empty)
         assert any("Sources:" in c for c in chunks)
         sources_chunk = [c for c in chunks if "Sources:" in c][0]
         assert sources_chunk.strip() == "Sources:"

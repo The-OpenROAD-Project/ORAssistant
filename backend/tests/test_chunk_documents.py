@@ -31,10 +31,8 @@ class TestChunkDocuments:
 
         result = chunk_documents(chunk_size=100, knowledge_base=docs)
 
-        # Should create multiple chunks
         assert len(result) > 1
-        # Each chunk should be approximately the chunk size or smaller
-        assert all(len(doc.page_content) <= 150 for doc in result)  # Allow some overlap
+        assert all(len(doc.page_content) <= 150 for doc in result)
 
     def test_chunk_documents_multiple_docs(self):
         """Test chunking with multiple documents."""
@@ -51,7 +49,6 @@ class TestChunkDocuments:
         result = chunk_documents(chunk_size=50, knowledge_base=docs)
 
         assert len(result) >= 2
-        # Check that metadata is preserved
         sources = [doc.metadata.get("source") for doc in result]
         assert "doc1.md" in sources
         assert "doc2.md" in sources
@@ -66,7 +63,6 @@ class TestChunkDocuments:
 
         result = chunk_documents(chunk_size=100, knowledge_base=docs)
 
-        # Should only have one chunk due to deduplication
         assert len(result) == 1
         assert result[0].page_content == duplicate_content
 
@@ -89,10 +85,7 @@ class TestChunkDocuments:
 
         result = chunk_documents(chunk_size=20, knowledge_base=docs)
 
-        # Should create multiple small chunks
         assert len(result) > 1
-        # Verify chunk overlap calculation (chunk_size / 10)
-        # Small chunks should exist
         assert any(len(doc.page_content) <= 30 for doc in result)
 
     def test_chunk_documents_preserves_metadata(self):
@@ -125,9 +118,7 @@ class TestChunkDocuments:
 
         result = chunk_documents(chunk_size=50, knowledge_base=docs)
 
-        # Should have multiple chunks with start_index
         if len(result) > 1:
-            # Check that start_index exists and is numeric
             for doc in result:
                 assert "start_index" in doc.metadata
                 assert isinstance(doc.metadata["start_index"], int)
@@ -145,27 +136,24 @@ class TestChunkDocuments:
         result = chunk_documents(chunk_size=100, knowledge_base=docs)
 
         assert len(result) >= 1
-        # Content should be stripped of leading/trailing whitespace
         assert not result[0].page_content.startswith("   ")
         assert not result[0].page_content.endswith("   ")
 
     @pytest.mark.unit
     def test_chunk_overlap_calculation(self):
         """Test that chunk overlap is calculated correctly."""
-        # Test with chunk_size where overlap = chunk_size / 10
         chunk_size = 100
-        _ = int(chunk_size / 10)  # Should be 10
+        _ = int(chunk_size / 10)
 
         docs = [
             Document(
-                page_content="A" * 500,  # Large enough to create multiple chunks
+                page_content="A" * 500,
                 metadata={"source": "test.md"},
             )
         ]
 
         result = chunk_documents(chunk_size=chunk_size, knowledge_base=docs)
 
-        # With overlap, we should get good chunking
         assert len(result) > 1
 
     @pytest.mark.integration
@@ -208,7 +196,6 @@ class TestChunkDocuments:
         result = chunk_documents(chunk_size=200, knowledge_base=docs)
 
         assert len(result) > 1
-        # Verify that content is properly split
         combined_content = " ".join(doc.page_content for doc in result)
         assert "OpenROAD Installation Guide" in combined_content
         assert "Building from Source" in combined_content

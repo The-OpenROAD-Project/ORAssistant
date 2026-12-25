@@ -30,7 +30,6 @@ class TestToolNode:
 
         node = ToolNode(mock_tool)
 
-        # Create mock message
         mock_message = Mock()
         mock_message.content = "test query"
 
@@ -57,7 +56,6 @@ class TestToolNode:
         mock_tool = Mock()
         node = ToolNode(mock_tool)
 
-        # Create mock message with None content
         mock_message = Mock()
         mock_message.content = None
 
@@ -86,16 +84,13 @@ class TestRetrieverGraph:
         embeddings_config = {"type": "HF", "name": "test-model"}
         reranking_model_name = "test-reranker"
 
-        # Mock the BaseChain and its methods
         mock_chain_instance = Mock()
         mock_base_chain.return_value = mock_chain_instance
         mock_chain_instance.get_llm_chain.return_value = Mock()
 
-        # Mock the RetrieverTools
         mock_tools_instance = Mock()
         mock_retriever_tools.return_value = mock_tools_instance
 
-        # Create mock tools
         mock_tools_instance.retrieve_cmds = Mock()
         mock_tools_instance.retrieve_install = Mock()
         mock_tools_instance.retrieve_general = Mock()
@@ -125,16 +120,13 @@ class TestRetrieverGraph:
     @patch("src.agents.retriever_graph.BaseChain")
     def test_agent_with_none_llm(self, mock_base_chain, mock_retriever_tools):
         """Test agent method with None LLM."""
-        # Mock the BaseChain
         mock_chain_instance = Mock()
         mock_base_chain.return_value = mock_chain_instance
         mock_chain_instance.get_llm_chain.return_value = Mock()
 
-        # Mock the RetrieverTools
         mock_tools_instance = Mock()
         mock_retriever_tools.return_value = mock_tools_instance
 
-        # Create mock tools
         mock_tools_instance.retrieve_cmds = Mock()
         mock_tools_instance.retrieve_install = Mock()
         mock_tools_instance.retrieve_general = Mock()
@@ -149,7 +141,6 @@ class TestRetrieverGraph:
             inbuilt_tool_calling=False,
         )
 
-        # Create mock message
         mock_message = Mock()
         mock_message.content = "test query"
 
@@ -174,16 +165,13 @@ class TestRetrieverGraph:
         mock_llm = Mock()
         embeddings_config = {"type": "HF", "name": "test-model"}
 
-        # Mock the BaseChain
         mock_chain_instance = Mock()
         mock_base_chain.return_value = mock_chain_instance
         mock_chain_instance.get_llm_chain.return_value = Mock()
 
-        # Mock the RetrieverTools
         mock_tools_instance = Mock()
         mock_retriever_tools.return_value = mock_tools_instance
 
-        # Create mock tools
         mock_tools_instance.retrieve_cmds = Mock()
         mock_tools_instance.retrieve_install = Mock()
         mock_tools_instance.retrieve_general = Mock()

@@ -97,7 +97,6 @@ def calculate_accuracy_counts(df):
 
 
 def calculate_metrics(df):
-    # Calculate metrics for each architecture
     metrics = {}
     for arch in df["architecture"].unique():
         arch_data = df[df["architecture"] == arch]
@@ -140,23 +139,17 @@ def calculate_metrics(df):
 def main():
     st.title("Architecture Metrics Visualization")
 
-    # Get list of CSV files in the current directory
     selected_file = "data/data_result.csv"
 
-    # Load the selected CSV file
     df = load_data(selected_file)
 
-    # Display the selected CSV file in table format
     st.subheader(f"Contents of {selected_file}")
     st.dataframe(df)
 
-    # Display metric formulas and explanations
     display_metric_formulas()
 
-    # Calculate metrics
     metrics = calculate_metrics(df)
 
-    # Display accuracy counts
     st.subheader("Accuracy Value Counts per Architecture")
     accuracy_counts = pd.DataFrame(
         {
@@ -193,10 +186,10 @@ def main():
     st.plotly_chart(fig_acc)
 
     custom_colors = {
-        "v1": "#1f77b4",  # Blue
-        "v2": "#ff7f0e",  # Orange
-        "base-gemini-1.5-flash": "#2ca02c",  # Green
-        "base-gpt-4o": "#d62728",  # Red
+        "v1": "#1f77b4",
+        "v2": "#ff7f0e",
+        "base-gemini-1.5-flash": "#2ca02c",
+        "base-gpt-4o": "#d62728",
     }
 
     metric_names = [
@@ -250,7 +243,6 @@ def main():
     )
     st.plotly_chart(fig)
 
-    # Create precision-recall graph
     st.subheader("Precision vs Recall for All Architectures")
     fig_pr = go.Figure()
 
@@ -261,9 +253,7 @@ def main():
                 y=[metric["Precision"]],
                 mode="markers+text",
                 name=arch,
-                marker=dict(
-                    size=15, color=custom_colors.get(arch, "#000000")
-                ),  # Default to black if color not found
+                marker=dict(size=15, color=custom_colors.get(arch, "#000000")),
                 text=[arch],
                 textposition="top center",
             )
@@ -281,7 +271,6 @@ def main():
     )
     st.plotly_chart(fig_pr)
 
-    # Create heatmap
     st.subheader("Heatmap of Metrics Across Architectures")
     heatmap_metrics = ["Accuracy", "Precision", "Recall", "F1 Score"]
     heatmap_data = []
@@ -294,7 +283,6 @@ def main():
         index="Architecture", columns="Metric", values="Value"
     )
 
-    # Ensure the order of columns matches the order in heatmap_metrics
     heatmap_pivot = heatmap_pivot[heatmap_metrics]
 
     overall_performance = heatmap_pivot.mean(axis=1).sort_values(ascending=False)

@@ -90,7 +90,6 @@ def write_responses(responses: list[str], row_numbers: list[int]) -> int:
         spreadsheet = client.open_by_key(SHEET_ID)
         sheet = spreadsheet.get_worksheet(0)
 
-        # Format the header if it is empty
         if not sheet.row_values(1):
             sheet.format("A1:B1", {"textFormat": {"bold": True}})
             sheet.update_cell(1, 1, "Questions")

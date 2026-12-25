@@ -17,7 +17,7 @@ def base_gpt_4o(query: str, client: OpenAI) -> tuple[str, float]:
         else:
             response = ""
         end_time = time.time()
-        response_time = (end_time - start_time) * 1000  # Convert to milliseconds
+        response_time = (end_time - start_time) * 1000
         return response, response_time
     except Exception as e:
         error_message = f"Error in base_gpt_4o: {str(e)}"

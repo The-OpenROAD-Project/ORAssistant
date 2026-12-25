@@ -18,7 +18,7 @@ def measure_response_time(func: Callable[..., Any]) -> Callable[..., tuple[Any, 
         start_time = time.time()
         result = func(*args, **kwargs)
         end_time = time.time()
-        response_time = (end_time - start_time) * 1000  # In milliseconds
+        response_time = (end_time - start_time) * 1000
         return result, response_time
 
     return wrapper
@@ -54,7 +54,7 @@ def display_sources_context(context_sources: list[dict[str, str]]):
                         st.markdown(f"[{cs['source']}]({cs['source']})")
                     if cs.get("context"):
                         st.markdown(f"**Related Context:**\n> {cs['context']}")
-                    st.markdown("---")  # Separator between source-context pairs
+                    st.markdown("---")
             else:
                 st.markdown("No Sources or Context Available.")
         except (ValueError, SyntaxError) as e:
@@ -158,7 +158,6 @@ def main():
 
         response_tuple, response_time = response_generator(user_input)
 
-        # Validate the response tuple
         if (
             response_tuple
             and isinstance(response_tuple, tuple)
@@ -172,7 +171,6 @@ def main():
                     message_placeholder = st.empty()
                     message_placeholder.markdown(response_buffer)
 
-                # Display response time
                 response_time_text = (
                     f"Response Time: {response_time / 1000:.2f} seconds"
                 )
@@ -195,14 +193,12 @@ def main():
             else:
                 st.error("Invalid response from the API")
 
-    # Reaction buttons and feedback form
     question_dict = {
         interaction["content"]: i
         for i, interaction in enumerate(st.session_state.chat_history)
         if interaction["role"] == "user"
     }
 
-    # Show feedback buttons if there is at least one question/answer pair
     if question_dict:
         if "feedback_button" not in st.session_state:
             st.session_state.feedback_button = False
@@ -213,7 +209,6 @@ def main():
             """
             st.session_state.feedback_button = True
 
-        # Display reaction buttons
         col1, col2, col3 = st.columns([1, 1, 2])
         with col1:
             thumbs_up = st.button("👍", key="thumbs_up")
@@ -222,15 +217,10 @@ def main():
         with col3:
             feedback_clicked = st.button("Feedback", on_click=update_state)
 
-        # Handle thumbs up and thumbs down reactions
         if thumbs_up or thumbs_down:
             try:
-                selected_question = st.session_state.chat_history[-2][
-                    "content"
-                ]  # Last user question
-                gen_ans = st.session_state.chat_history[-1][
-                    "content"
-                ]  # Last AI response
+                selected_question = st.session_state.chat_history[-2]["content"]
+                gen_ans = st.session_state.chat_history[-1]["content"]
                 metadata = st.session_state.metadata.get(selected_question, {})
                 context_sources = metadata.get("context_sources", [])
 
@@ -247,7 +237,6 @@ def main():
             except Exception as e:
                 st.error(f"Failed to submit feedback: {e}")
 
-        # Feedback form logic
         if feedback_clicked or st.session_state.feedback_button:
             try:
                 show_feedback_form(

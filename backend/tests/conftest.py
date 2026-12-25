@@ -77,13 +77,11 @@ def mock_env_vars():
 @pytest.fixture(autouse=True)
 def setup_test_environment():
     """Set up test environment before each test."""
-    # Add src directory to Python path
     src_path = Path(__file__).parent.parent / "src"
     if str(src_path) not in sys.path:
         sys.path.insert(0, str(src_path))
 
     yield
 
-    # Cleanup after test
     if str(src_path) in sys.path:
         sys.path.remove(str(src_path))

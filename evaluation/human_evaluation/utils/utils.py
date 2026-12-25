@@ -117,7 +117,6 @@ def update_gform(questions_descriptions: list[dict[str, str]]) -> None:
         items = form.get("items", [])
 
         requests: list[dict[str, Any]] = []
-        # Using Gform API to update the form with the new questions and descriptions in radio button format
         for i, qd in enumerate(questions_descriptions):
             if i < len(items):
                 item_id = items[i]["itemId"]
@@ -147,7 +146,7 @@ def update_gform(questions_descriptions: list[dict[str, str]]) -> None:
                     },
                 }
                 requests.append(update_request)
-            else:  # If update is not required, create a new question and description
+            else:
                 create_request = {
                     "createItem": {
                         "item": {

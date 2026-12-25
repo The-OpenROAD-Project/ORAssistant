@@ -59,7 +59,6 @@ class TestProcessHTML:
         self, mock_listdir, mock_exists, mock_file, mock_loader, mock_glob
     ):
         """Test processing HTML without text splitting."""
-        # Setup mocks
         mock_exists.return_value = True
         mock_listdir.return_value = ["test.html"]
         mock_glob.return_value = ["./test.html"]
@@ -99,7 +98,6 @@ class TestProcessHTML:
         mock_glob,
     ):
         """Test processing HTML with text splitting."""
-        # Setup mocks
         mock_exists.return_value = True
         mock_listdir.return_value = ["test.html"]
         mock_glob.return_value = ["./test.html"]
@@ -129,7 +127,6 @@ class TestProcessHTML:
         self, mock_listdir, mock_exists, mock_file, mock_loader, mock_glob
     ):
         """Test processing HTML when source not found in source_list.json."""
-        # Setup mocks
         mock_exists.return_value = True
         mock_listdir.return_value = ["test.html"]
         mock_glob.return_value = ["./test.html"]
@@ -150,7 +147,6 @@ class TestProcessHTML:
     def test_process_html_split_without_chunk_size_raises_error(self):
         """Test that splitting without chunk_size raises ValueError."""
         with tempfile.TemporaryDirectory() as temp_dir:
-            # Create a dummy HTML file
             html_file = Path(temp_dir) / "test.html"
             html_file.write_text("<html><body>Test</body></html>")
 
@@ -183,7 +179,6 @@ class TestProcessHTML:
         self, mock_listdir, mock_exists, mock_file, mock_loader, mock_glob
     ):
         """Test processing multiple HTML files."""
-        # Setup mocks
         mock_exists.return_value = True
         mock_listdir.return_value = ["file1.html", "file2.html"]
         mock_glob.return_value = ["./file1.html", "./file2.html"]
@@ -233,7 +228,6 @@ class TestProcessHTML:
         self, mock_listdir, mock_exists, mock_file, mock_loader, mock_glob, mock_logging
     ):
         """Test that warning is logged when source not found in JSON."""
-        # Setup mocks
         mock_exists.return_value = True
         mock_listdir.return_value = ["test.html"]
         mock_glob.return_value = ["./test.html"]
@@ -279,30 +273,24 @@ class TestProcessHTML:
                             result = process_html("test_folder", split_text=False)
 
                             assert len(result) == 1
-                            # Check that metadata was replaced
                             assert (
                                 "nested/path/test.html" in result[0].metadata["source"]
                             )
-                            # URL will be empty since source not found in our mock JSON
                             assert result[0].metadata["url"] == ""
-                            # Original metadata should be gone
                             assert "other_key" not in result[0].metadata
 
     @pytest.mark.integration
     def test_process_html_real_file_structure(self):
         """Test with a realistic file structure."""
         with tempfile.TemporaryDirectory() as temp_dir:
-            # Create nested directory structure
             nested_dir = Path(temp_dir) / "docs" / "html"
             nested_dir.mkdir(parents=True)
 
-            # Create HTML file
             html_file = nested_dir / "test.html"
             html_file.write_text(
                 "<html><head><title>Test</title></head><body><h1>Test Content</h1></body></html>"
             )
 
-            # Mock the source_list.json
             with patch(
                 "builtins.open",
                 mock_open(read_data='{"docs/html/test.html": "https://example.com"}'),
@@ -320,5 +308,4 @@ class TestProcessHTML:
                     result = process_html(str(temp_dir), split_text=False)
 
                     assert len(result) == 1
-                    # The source won't be found in our mock JSON, so URL will be empty
                     assert result[0].metadata["url"] == ""

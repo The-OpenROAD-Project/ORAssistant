@@ -63,7 +63,6 @@ class TestFormatDocs:
 
         _, doc_srcs, _, doc_texts = format_docs(docs)
 
-        # Should include the gh_discussion_prompt_template
         assert "discussion content" in doc_texts[0].lower()
         assert doc_srcs == ["gh_discussions/Bug/1234.md"]
 

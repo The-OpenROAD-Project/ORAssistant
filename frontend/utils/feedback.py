@@ -100,7 +100,7 @@ def submit_feedback_to_google_sheet(
     context_sources: list[dict[str, str]],
     issue: str,
     version: str,
-    reaction: Optional[str] = None,  # Added optional reaction parameter
+    reaction: Optional[str] = None,
 ):
     """
     Submit feedback to a specific Google Sheet.
@@ -147,7 +147,6 @@ def submit_feedback_to_google_sheet(
         sheet = spreadsheet.worksheet(sheet_title)
         timestamp = datetime.now(timezone.utc).isoformat()
 
-        # Format sources and context as combined pairs
         formatted_pairs = []
         for cs in context_sources:
             source = cs.get("source", "")
@@ -160,7 +159,7 @@ def submit_feedback_to_google_sheet(
         data_to_append = [
             question,
             answer,
-            formatted_content,  # Combined source-context pairs
+            formatted_content,
             issue,
             timestamp,
             version,
@@ -171,7 +170,7 @@ def submit_feedback_to_google_sheet(
         required_headers = [
             "Question",
             "Answer",
-            "Source-Context Pairs",  # Updated header
+            "Source-Context Pairs",
             "Issue",
             "Timestamp",
             "Version",

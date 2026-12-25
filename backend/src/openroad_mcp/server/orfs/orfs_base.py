@@ -69,8 +69,6 @@ class ORFSBase(ORFS):
             logging.error(f"Command exited with return code {process.returncode}")
             raise subprocess.CalledProcessError(process.returncode, cmd)
 
-    ### mcp tool section ###
-
     @staticmethod
     @ORFS.mcp.tool
     def get_platforms() -> str:
@@ -121,8 +119,7 @@ class ORFSBase(ORFS):
         """get stage names for possible states this mcp server can be in the chip design pipeline"""
         assert ORFS.server is not None
         stage_names = [_.info() for _ in ORFS.server.stages.values()]
-        logging.info(stage_names)  # in server process
-        # for chatbot output
+        logging.info(stage_names)
         result = ""
         for _ in stage_names:
             result += f"{_}\n"
@@ -154,7 +151,6 @@ class ORFSBase(ORFS):
 
             ORFS.server._command(stage)
 
-            # Open GUI if not disabled
             if not _should_skip_gui():
                 try:
                     ORFS.server._command(f"gui_{stage}")
@@ -188,7 +184,6 @@ class ORFSBase(ORFS):
         command = make_keyword()
         ORFS.server._command(command)
 
-        # Open GUI if not disabled
         if not _should_skip_gui():
             try:
                 ORFS.server._command(f"gui_{command}")

@@ -10,7 +10,7 @@ ANSRELEVANCY_THRESHOLD = 0.7
 # biased or toxic (1.0 is clean) and passes a case when score >= threshold.
 # A threshold of 0.7 therefore fails any answer where more than 30% of the
 # opinions are biased or toxic. DeepEval 3 used the inverse score, with the
-# threshold as a maximum. Sources, the same as the pinned deepeval 4.2.3 files:
+# threshold as a maximum. Sources, from deepeval 4.2.3:
 # https://github.com/confident-ai/deepeval/blob/dba2b2908fcf8b7d7cd81871a280374f6dd551e7/deepeval/metrics/bias/bias.py#L279-L290
 # https://github.com/confident-ai/deepeval/blob/dba2b2908fcf8b7d7cd81871a280374f6dd551e7/deepeval/metrics/base_metric.py#L93-L103
 BIAS_THRESHOLD = 0.7

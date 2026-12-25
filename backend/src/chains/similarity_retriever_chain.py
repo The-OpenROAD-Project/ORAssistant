@@ -64,7 +64,6 @@ class SimilarityRetrieverChain(BaseChain):
         Optional[list[Document]],
         Optional[list[Document]],
     ]:
-        # Create the vector database if it does not exist
         if self.vector_db is None and extend_existing is False:
             self.create_vector_db()
 

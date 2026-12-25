@@ -7,7 +7,7 @@ def read_data(csv_file: str) -> list[dict[str, str]]:
     questions = []
     with open(csv_file, "r", newline="", encoding="utf-8") as f:
         reader = csv.reader(f)
-        header = next(reader)  # Skip the header row
+        header = next(reader)
         assert len(header) == 2, "CSV file must have exactly 2 columns"
         for row in reader:
             questions.append(
@@ -21,7 +21,7 @@ def validate_csv_lines(csv_file: str) -> list[dict[str, str]]:
     try:
         with open(csv_file, "r", newline="", encoding="utf-8") as f:
             reader = csv.reader(f)
-            header = next(reader, None)  # Skip the header row
+            header = next(reader, None)
             if header is None or len(header) != 2:
                 raise ValueError("CSV file is empty or has an invalid header.")
 

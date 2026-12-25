@@ -117,7 +117,6 @@ class RAG:
 
             tool_choice_chain = (
                 ChatPromptTemplate.from_template(rephrase_prompt_template) | model
-                # | JsonOutputParser()
             )
             response = tool_choice_chain.invoke(
                 {
@@ -125,8 +124,6 @@ class RAG:
                     "chat_history": state["chat_history"],
                 }
             )
-
-            # response = model.invoke(followup_question)
 
             if response is None or getattr(response, "tool_calls", None) is None:
                 return {"tools": []}
@@ -177,21 +174,18 @@ class RAG:
 
             return {"tools": tool_calls}
 
-    # end of agent
     def rag_route(self, state: AgentState) -> str:
         tools = state["tools"]
 
         if tools == []:
             return "retrieve_general"
 
-        # TODO: delete
         if self.inbuilt_tool_calling:
             tool_names = [tool["name"] for tool in tools if "name" in tool]  # type: ignore
             return tool_names[0] if tool_names else "retrieve_general"
         else:
             return tools[0] if tools else "retrieve_general"
 
-    # end of route
     def rag_generate(self, state: AgentState) -> dict[str, list[AnyMessage]]:
         query = state["messages"][-1].content
         context = state["context"][-1].content
@@ -206,9 +200,7 @@ class RAG:
 
         return {"messages": []}
 
-    # end of generate
     def rag_agent_workflow(self) -> None:
-        # TODO: seperate tools into another class
         commands = ToolNode(self.retriever_tools.retrieve_cmds)
         install = ToolNode(self.retriever_tools.retrieve_install)
         general = ToolNode(self.retriever_tools.retrieve_general)
@@ -247,5 +239,3 @@ class RAG:
         self.workflow.add_edge("retrieve_yosys_rtdocs", "rag_generate")
 
         self.workflow.add_edge("rag_generate", END)
-
-    # end of agent_workflow
