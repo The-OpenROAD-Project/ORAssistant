@@ -6,7 +6,6 @@ from langchain_core.tools import BaseTool
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import JsonOutputParser
 from langchain_core.tools.render import render_text_description
-from langchain_google_vertexai import ChatVertexAI
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_ollama import ChatOllama
 from langchain_core.runnables.base import Runnable
@@ -63,7 +62,7 @@ class ToolNode:
 
 
 class RAG:
-    llm: ChatVertexAI | ChatGoogleGenerativeAI | ChatOllama
+    llm: ChatGoogleGenerativeAI | ChatOllama
     embeddings_config: dict[str, str]
     reranking_model_name: str
     use_cuda: bool

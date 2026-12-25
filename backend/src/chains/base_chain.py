@@ -2,7 +2,6 @@ from typing import Optional, Union, Any
 
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
-from langchain_google_vertexai import ChatVertexAI
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_ollama import ChatOllama
 
@@ -12,9 +11,7 @@ from ..vectorstores.faiss import FAISSVectorDatabase
 class BaseChain:
     def __init__(
         self,
-        llm_model: Optional[
-            Union[ChatGoogleGenerativeAI, ChatVertexAI, ChatOllama]
-        ] = None,
+        llm_model: Optional[Union[ChatGoogleGenerativeAI, ChatOllama]] = None,
         vector_db: Optional[FAISSVectorDatabase] = None,
         prompt_template_str: Optional[str] = None,
     ):

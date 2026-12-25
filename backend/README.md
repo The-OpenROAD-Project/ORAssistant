@@ -20,7 +20,12 @@ There are 2 variables that needs to be set up
 
 - `GOOGLE_API_KEY`
 
-This key is used to access the various google cloud functions.
+The API server requires this key at startup for `/helpers/suggestedQuestions`.
+The `GOOGLE_GENAI` embedding client also uses this key.
+Gemini chat and `GOOGLE_VERTEXAI` embeddings use application default credentials on Vertex AI.
+Gemini 3.6 Flash uses the global endpoint and ignores `LLM_TEMP`.
+Gemini 2.5 and Vertex AI embeddings use `GOOGLE_CLOUD_LOCATION`, which defaults to `us-central1`.
+
   - Go to [Google Cloud Console](https://console.cloud.google.com/)
   - Create new project or select existing one
   - Enable required APIs:

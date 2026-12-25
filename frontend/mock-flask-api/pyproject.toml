@@ -5,8 +5,8 @@ description = "Lightweight Flask service that mocks the OpenROAD backend for loc
 readme = "readme.md"
 requires-python = ">=3.10,<3.14"
 dependencies = [
-    "Flask>=3.1.2",
-    "Flask-Cors>=6.0.1"
+    "flask>=3.1.2",
+    "flask-cors>=6.0.1"
 ]
 
 [tool.flask]

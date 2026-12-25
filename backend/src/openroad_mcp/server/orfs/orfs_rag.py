@@ -4,10 +4,9 @@ from src.openroad_mcp.server.orfs.orfs_tools import ORFS
 
 from typing import Tuple
 from langchain_ollama import ChatOllama
-from langchain_google_vertexai import ChatVertexAI
 from src.chains.hybrid_retriever_chain import HybridRetrieverChain
 from src.tools.format_docs import format_docs
-from src.tools.vertex_models import vertex_chat_kwargs
+from src.tools.vertex_models import create_vertex_chat
 
 
 class ORFSRag(ORFS):
@@ -69,40 +68,15 @@ class ORFSRag(ORFS):
     }
     search_k = int(os.getenv("SEARCH_K", 10))
     chunk_size = int(os.getenv("CHUNK_SIZE", 4000))
-    # llm: ChatGoogleGenerativeAI | ChatVertexAI | ChatOllama
 
-    llm_temp_str = os.getenv("LLM_TEMP")
-    if llm_temp_str is not None:
-        llm_temp = float(llm_temp_str)
+    llm_temp = float(os.getenv("LLM_TEMP", "0.0"))
 
     if os.getenv("LLM_MODEL") == "ollama":
         model_name = str(os.getenv("OLLAMA_MODEL"))
         ORFS.llm = ChatOllama(model=model_name, temperature=llm_temp)
         logging.info(ORFS.llm)
     elif os.getenv("LLM_MODEL") == "gemini":
-        gemini_model = os.getenv("GOOGLE_GEMINI")
-        if gemini_model in {"1_pro", "1.5_flash", "1.5_pro"}:
-            raise ValueError(
-                f"The selected Gemini model '{gemini_model}' (version 1.0–1.5) is disabled. "
-                "Please upgrade to version 2.0 or higher (e.g., 3.6_flash, 2.5_flash, 2.5_pro)."
-            )
-        elif gemini_model == "3.6_flash":
-            ORFS.llm = ChatVertexAI(
-                **vertex_chat_kwargs("gemini-3.6-flash"), temperature=llm_temp
-            )
-        elif gemini_model == "2.5_flash":
-            ORFS.llm = ChatVertexAI(
-                **vertex_chat_kwargs("gemini-2.5-flash"), temperature=llm_temp
-            )
-        elif gemini_model == "2.5_pro":
-            ORFS.llm = ChatVertexAI(
-                **vertex_chat_kwargs("gemini-2.5-pro"), temperature=llm_temp
-            )
-        else:
-            raise ValueError(
-                f"GOOGLE_GEMINI environment variable '{gemini_model}' not set to a valid value. "
-                "Valid options: 3.6_flash, 2.5_flash, 2.5_pro"
-            )
+        ORFS.llm = create_vertex_chat(llm_temp)
     else:
         raise ValueError("LLM_MODEL environment variable not set to a valid value.")
     ###

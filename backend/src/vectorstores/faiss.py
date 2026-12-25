@@ -8,7 +8,6 @@ from langchain_community.vectorstores import FAISS
 from langchain_community.vectorstores.utils import DistanceStrategy
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
-from langchain_google_vertexai import VertexAIEmbeddings
 from langchain_core.documents import Document
 from tenacity import (
     RetryCallState,
@@ -22,6 +21,7 @@ from ..tools.process_md import process_md
 from ..tools.process_pdf import process_pdf_docs
 from ..tools.process_html import process_html
 from ..tools.process_json import generate_knowledge_base
+from ..tools.vertex_models import vertex_model_kwargs
 
 logging.basicConfig(level=os.environ.get("LOGLEVEL", "INFO").upper())
 
@@ -72,9 +72,31 @@ class _RetryingGoogleGenerativeAIEmbeddings(GoogleGenerativeAIEmbeddings):
         return super().embed_query(text, **kwargs)
 
 
-EmbeddingModel = Union[
-    HuggingFaceEmbeddings, GoogleGenerativeAIEmbeddings, VertexAIEmbeddings
-]
+class _VertexEmbeddings(_RetryingGoogleGenerativeAIEmbeddings):
+    def _batch_size(self, requested: int) -> int:
+        if requested < 1:
+            raise ValueError("batch_size must be positive")
+        # The Vertex client accepts one text for Gemini embeddings and up
+        # to five for other text models. Model names can include a path.
+        model = self.model.rsplit("/", 1)[-1]
+        return 1 if model.startswith("gemini-embedding") else min(requested, 5)
+
+    def embed_documents(
+        self, texts: list[str], *, batch_size: int = 5, **kwargs: Any
+    ) -> list[list[float]]:
+        return super().embed_documents(
+            texts, batch_size=self._batch_size(batch_size), **kwargs
+        )
+
+    async def aembed_documents(
+        self, texts: list[str], *, batch_size: int = 5, **kwargs: Any
+    ) -> list[list[float]]:
+        return await super().aembed_documents(
+            texts, batch_size=self._batch_size(batch_size), **kwargs
+        )
+
+
+EmbeddingModel = Union[HuggingFaceEmbeddings, GoogleGenerativeAIEmbeddings]
 
 
 def create_embedding_model(
@@ -92,7 +114,7 @@ def create_embedding_model(
         )
     if embeddings_type == "GOOGLE_VERTEXAI":
         logging.info("Using Google VertexAI embeddings...")
-        return VertexAIEmbeddings(model=model_name)
+        return _VertexEmbeddings(**vertex_model_kwargs(model_name))
     if embeddings_type == "HF":
         logging.info("Using HuggingFace embeddings...")
         return HuggingFaceEmbeddings(

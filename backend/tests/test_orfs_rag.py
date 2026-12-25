@@ -3,9 +3,10 @@ from unittest.mock import Mock, patch, MagicMock
 import sys
 
 # Mock external model classes before importing orfs_rag to prevent model setup.
-with patch(
-    "src.chains.hybrid_retriever_chain.HybridRetrieverChain"
-) as mock_chain_class, patch("langchain_google_vertexai.ChatVertexAI"):
+with (
+    patch("src.chains.hybrid_retriever_chain.HybridRetrieverChain") as mock_chain_class,
+    patch("src.tools.vertex_models.create_vertex_chat"),
+):
     mock_instance = MagicMock()
     mock_instance.create_hybrid_retriever = MagicMock()
     mock_instance.retriever = MagicMock()

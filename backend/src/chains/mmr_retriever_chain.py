@@ -3,7 +3,6 @@ from typing import Optional, Union
 from ..vectorstores.faiss import FAISSVectorDatabase
 from .similarity_retriever_chain import SimilarityRetrieverChain
 
-from langchain_google_vertexai import ChatVertexAI
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.vectorstores import VectorStoreRetriever
 from langchain_ollama import ChatOllama
@@ -12,9 +11,7 @@ from langchain_ollama import ChatOllama
 class MMRRetrieverChain(SimilarityRetrieverChain):
     def __init__(
         self,
-        llm_model: Optional[
-            Union[ChatGoogleGenerativeAI, ChatVertexAI, ChatOllama]
-        ] = None,
+        llm_model: Optional[Union[ChatGoogleGenerativeAI, ChatOllama]] = None,
         prompt_template_str: Optional[str] = None,
         markdown_docs_path: Optional[list[str]] = None,
         manpages_path: Optional[list[str]] = None,
