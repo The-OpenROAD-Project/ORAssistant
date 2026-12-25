@@ -6,7 +6,6 @@ import os
 
 load_dotenv()
 
-# HARDCODED collection names
 feedback_collection_name = "feedback"
 source_collection_name = "source"
 
@@ -24,7 +23,6 @@ def get_mongo_db_client() -> Database:
 
     uri = os.getenv("MONGO_DB_URI")
     client: MongoClient = MongoClient(uri)
-    # this is the database that is returned by the client
     return client["feedback_db"]
 
 

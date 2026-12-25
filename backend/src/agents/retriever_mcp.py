@@ -46,7 +46,6 @@ class MCP:
         state["mcp_response"] = [response]  # type: ignore
         return {"messages": [response]}
 
-    # end of mcp_agent
     def mcp_tools_condition(
         self,
         state: AgentState,
@@ -66,14 +65,11 @@ class MCP:
         if ai_message is None:
             raise ValueError(f"No messages found in input state to tool_edge: {state}")
         logging.info(f"state: {state}")
-        # ai_message = state["message"]
         if hasattr(ai_message, "tool_calls") and len(ai_message.tool_calls) > 0:
             return "mcp_tools"
-        # return "__end__"
 
         return "mcp_tools"
 
-    # end of mcp_tools_condition
     def mcp_tool_node(self, state: AgentState) -> dict[str, list[Any]]:
         custom_tools = get_tools()
         tools_by_name = {tool.name: tool for tool in custom_tools}
@@ -99,7 +95,6 @@ class MCP:
         logging.info(result)
         return {"messages": result}
 
-    # end of mcp_tools_condition
     def mcp_workflow(self) -> None:
         self.workflow.add_node("mcp_agent", self.mcp_agent)
 
@@ -111,5 +106,3 @@ class MCP:
             {"mcp_tools": "mcp_tools"},
         )
         self.workflow.add_edge("mcp_tools", END)
-
-    # end of mcp_workflow

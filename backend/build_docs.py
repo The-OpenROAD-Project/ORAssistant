@@ -19,7 +19,6 @@ from huggingface_hub import snapshot_download
 load_dotenv()
 source_dict: dict[str, str] = {}
 
-# This code must in run in ./backend
 cur_dir = os.path.dirname(os.path.abspath(__file__))
 os.chdir(cur_dir)
 

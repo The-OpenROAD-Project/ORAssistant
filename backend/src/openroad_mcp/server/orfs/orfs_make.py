@@ -27,7 +27,6 @@ class ORFSMake(ORFS):
 
     def _get_default_env(self) -> None:
         """Initialize default environment variables for ORFS build configuration."""
-        # TODO: categorize into ORFSEnv TypedDict
         assert ORFS.server is not None
         ORFS.server.orfs_env.update(
             {

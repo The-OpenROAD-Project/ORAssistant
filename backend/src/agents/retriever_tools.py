@@ -49,14 +49,12 @@ class RetrieverTools:
         use_cuda: bool = False,
         fast_mode: bool = False,
     ) -> None:
-        # Create shared model instances once
         embedding_model = create_embedding_model(
             embeddings_config["type"], embeddings_config["name"], use_cuda
         )
         logging.info("Shared embedding model created.")
 
-        # Only the HuggingFace reranker is a local model worth sharing. The
-        # chains build the Vertex AI reranker as an API client.
+        # Only the local HuggingFace reranker is shared; Vertex AI reranker is an API client.
         reranker_model: Optional[HuggingFaceCrossEncoder] = None
         if os.getenv("RERANKER_TYPE", "HF").upper() != "VERTEX_AI":
             reranker_model = HuggingFaceCrossEncoder(model_name=reranking_model_name)

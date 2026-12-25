@@ -54,12 +54,10 @@ def chat_app(request: ChatRequest) -> ChatResponse:
         ),
     ]
     if not list_sources:
-        # drop the source keys
         dummy_context_sources = [
             ContextSource(source="", context=cs.context) for cs in dummy_context_sources
         ]
     if not list_context:
-        # drop the context keys
         dummy_context_sources = [
             ContextSource(source=cs.source, context="") for cs in dummy_context_sources
         ]

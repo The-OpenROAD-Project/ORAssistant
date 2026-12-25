@@ -87,7 +87,6 @@ class TestProcessJSON:
 
         assert "User1: Question with spaces" in result
         assert "User2: Answer with tabs" in result
-        # Should not contain the extra whitespace
         assert "  Question with spaces  " not in result
         assert "\tAnswer with tabs\n" not in result
 
@@ -99,7 +98,7 @@ class TestProcessJSON:
                 {"other_key": "Should be ignored"},
                 {"assistant": "Answer 1"},
                 {"user": "Question 2"},
-                {},  # Empty message
+                {},
             ]
         }
 
@@ -117,7 +116,6 @@ class TestProcessJSON:
             {"messages": [{"user": "Question 2"}, {"assistant": "Answer 2"}]},
         ]
 
-        # Create temporary file with JSON lines
         with tempfile.NamedTemporaryFile(mode="w", suffix=".jsonl", delete=False) as f:
             for item in json_data:
                 json.dump(item, f)
@@ -147,7 +145,6 @@ class TestProcessJSON:
 
         temp_files = []
         try:
-            # Create first file
             with tempfile.NamedTemporaryFile(
                 mode="w", suffix=".jsonl", delete=False
             ) as f:
@@ -156,7 +153,6 @@ class TestProcessJSON:
                     f.write("\n")
                 temp_files.append(f.name)
 
-            # Create second file
             with tempfile.NamedTemporaryFile(
                 mode="w", suffix=".jsonl", delete=False
             ) as f:
@@ -172,7 +168,6 @@ class TestProcessJSON:
             assert temp_files[0] in sources
             assert temp_files[1] in sources
 
-            # Check content
             contents = [doc.page_content for doc in result]
             assert any("File 1 question" in content for content in contents)
             assert any("File 2 question" in content for content in contents)
@@ -193,7 +188,6 @@ class TestProcessJSON:
     @patch("src.tools.process_json.logging")
     def test_generate_knowledge_base_invalid_json(self, mock_logging):
         """Test handling of invalid JSON lines."""
-        # Create file with invalid JSON
         with tempfile.NamedTemporaryFile(mode="w", suffix=".jsonl", delete=False) as f:
             f.write('{"messages": [{"user": "valid question"}]}\n')
             f.write("invalid json line\n")
@@ -203,10 +197,7 @@ class TestProcessJSON:
         try:
             result = generate_knowledge_base([temp_file])
 
-            # Should have processed only the valid JSON lines
-            # The function continues processing after invalid JSON
             mock_logging.error.assert_called()
-            # Should have some valid documents processed
             assert len(result) >= 1
 
         finally:
@@ -215,7 +206,7 @@ class TestProcessJSON:
     def test_generate_knowledge_base_empty_file(self):
         """Test handling of empty file."""
         with tempfile.NamedTemporaryFile(mode="w", suffix=".jsonl", delete=False) as f:
-            temp_file = f.name  # Empty file
+            temp_file = f.name
 
         try:
             result = generate_knowledge_base([temp_file])
@@ -305,7 +296,6 @@ class TestProcessJSON:
 
         result = parse_json(json_object)
 
-        # Check that the conversation flows properly
         lines = result.split("\n")
         user_lines = [line for line in lines if line.strip().startswith("User1:")]
         assistant_lines = [line for line in lines if line.strip().startswith("User2:")]

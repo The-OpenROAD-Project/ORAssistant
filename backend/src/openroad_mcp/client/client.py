@@ -21,10 +21,8 @@ async def get_tools_async() -> Any:
                     "orfs_cmd": {
                         "transport": "streamable_http",
                         "url": MCP_SERVER_URL,
-                        # TODO: remove this once tools are async!
-                        # HTTP request timeout - increase for long make commands
+                        # 2h HTTP/SSE timeout for long synchronous ORFS make runs.
                         "timeout": timedelta(hours=2),
-                        # SSE read timeout - how long to wait for events
                         "sse_read_timeout": timedelta(hours=2),
                     },
                 }
@@ -40,13 +38,11 @@ async def get_tools_async() -> Any:
 def get_tools() -> Any:
     """Get MCP tools synchronously"""
     try:
-        # Try to get existing event loop
         try:
             _loop = asyncio.get_running_loop()
             nest_asyncio.apply()
             return asyncio.run(get_tools_async())
         except RuntimeError:
-            # No running loop, use asyncio.run()
             return asyncio.run(get_tools_async())
     except Exception as e:
         logging.warning(f"Failed to connect to MCP server: {e}")

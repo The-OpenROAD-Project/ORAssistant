@@ -146,7 +146,6 @@ def run_tests(
 ):
     total_iterations = len(questions) * len(selected_retrievers) * iterations
     print("Total Iterations:", total_iterations)
-    # Create a progress bar
     pbar = tqdm(total=total_iterations)
 
     for question in questions:
@@ -240,14 +239,11 @@ def main():
                 )
                 sys.exit(1)
 
-    # Merge selected_retrievers with agent_retriever names
     if agent_retriever_urls:
         selected_retrievers.extend(agent_retriever_urls.keys())
 
-    # Initialize environment
     load_environment(".env")
 
-    # Initialize OpenAI client
     api_key = os.getenv("OPENAI_API_KEY")
     if not api_key:
         print("Error: OPENAI_API_KEY environment variable is not set.")
@@ -255,11 +251,9 @@ def main():
 
     client = OpenAI(api_key=api_key)
 
-    # Input and Output Files
     input_file = "data/data.csv"
     output_file = f"{os.path.splitext(input_file)[0]}_result.csv"
 
-    # Validate and read questions
     valid_questions = validate_csv_lines(input_file)
 
     if not valid_questions:
@@ -272,7 +266,6 @@ def main():
 
     input("\nPress Enter to start testing...")
 
-    # Run the tests
     try:
         run_tests(
             valid_questions,

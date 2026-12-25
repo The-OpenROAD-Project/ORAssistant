@@ -134,19 +134,16 @@ class TestFAISSVectorDatabase:
                 embeddings_type="HF", embeddings_model_name="test-model"
             )
 
-            # Create initial database
             documents1 = [
                 Document(page_content="Test content 1", metadata={"source": "test1"})
             ]
             db._add_to_db(documents1)
 
-            # Add more documents
             documents2 = [
                 Document(page_content="Test content 2", metadata={"source": "test2"})
             ]
             db._add_to_db(documents2)
 
-            # Should add to existing database
             db.faiss_db.add_documents.assert_called_once_with(documents2)
 
     @patch("src.vectorstores.faiss.process_md")
@@ -296,7 +293,6 @@ class TestFAISSVectorDatabase:
                 embeddings_type="HF", embeddings_model_name="test-model"
             )
 
-            # Add some documents to create the database
             documents = [
                 Document(page_content="Test content", metadata={"source": "test"})
             ]
@@ -351,7 +347,6 @@ class TestFAISSVectorDatabase:
                 embeddings_type="HF", embeddings_model_name="test-model"
             )
 
-            # Add documents to create database
             documents = [
                 Document(page_content="Test content", metadata={"source": "test"})
             ]
@@ -389,7 +384,6 @@ class TestFAISSVectorDatabase:
 
             assert db.faiss_db is None
 
-            # Set the private attribute
             mock_faiss_instance = Mock()
             db._faiss_db = mock_faiss_instance
 
@@ -416,12 +410,10 @@ class TestFAISSVectorDatabase:
                         embeddings_type="HF", embeddings_model_name="test-model"
                     )
 
-                    # Add documents
                     result = db.add_md_docs(
                         folder_paths=["test_folder"], return_docs=True
                     )
 
-                    # Verify documents were added
                     assert result == mock_documents
                     assert len(db.processed_docs) == 1
                     assert db.faiss_db is mock_faiss_instance
@@ -561,7 +553,6 @@ class TestFAISSVectorDatabase:
         mock_faiss_instance = Mock()
         mock_faiss.from_documents.return_value = mock_faiss_instance
 
-        # Mock the docstore with documents
         mock_doc1 = Mock()
         mock_doc2 = Mock()
         mock_faiss_instance.docstore._dict.values.return_value = [mock_doc1, mock_doc2]
@@ -573,7 +564,6 @@ class TestFAISSVectorDatabase:
                 embeddings_type="HF", embeddings_model_name="test-model"
             )
 
-            # Add documents to create database
             documents = [
                 Document(page_content="Test content", metadata={"source": "test"})
             ]
@@ -625,7 +615,7 @@ class TestFAISSVectorDatabase:
     @patch("src.vectorstores.faiss.process_md")
     def test_add_md_docs_no_documents_processed(self, mock_process_md):
         """Test add_md_docs when no documents are processed."""
-        mock_process_md.return_value = []  # Empty list
+        mock_process_md.return_value = []
 
         with patch("src.vectorstores.faiss.HuggingFaceEmbeddings") as mock_hf:
             mock_hf.return_value = Mock()
@@ -636,7 +626,6 @@ class TestFAISSVectorDatabase:
 
             result = db.add_md_docs(folder_paths=["empty_folder"], return_docs=True)
 
-            # Should return empty list when no documents processed
             assert result == []
             assert len(db.processed_docs) == 0
             assert db.faiss_db is None
@@ -644,7 +633,7 @@ class TestFAISSVectorDatabase:
     @patch("src.vectorstores.faiss.process_md")
     def test_add_md_manpages_no_documents_processed(self, mock_process_md):
         """Test add_md_manpages when no documents are processed."""
-        mock_process_md.return_value = []  # Empty list
+        mock_process_md.return_value = []
 
         with patch("src.vectorstores.faiss.HuggingFaceEmbeddings") as mock_hf:
             mock_hf.return_value = Mock()
@@ -655,7 +644,6 @@ class TestFAISSVectorDatabase:
 
             result = db.add_md_manpages(folder_paths=["empty_folder"], return_docs=True)
 
-            # Should return empty list when no documents processed
             assert result == []
             assert len(db.processed_docs) == 0
             assert db.faiss_db is None
@@ -663,7 +651,7 @@ class TestFAISSVectorDatabase:
     @patch("src.vectorstores.faiss.process_html")
     def test_add_html_no_documents_processed(self, mock_process_html):
         """Test add_html when no documents are processed."""
-        mock_process_html.return_value = []  # Empty list
+        mock_process_html.return_value = []
 
         with patch("src.vectorstores.faiss.HuggingFaceEmbeddings") as mock_hf:
             mock_hf.return_value = Mock()
@@ -674,7 +662,6 @@ class TestFAISSVectorDatabase:
 
             result = db.add_html(folder_paths=["empty_folder"], return_docs=True)
 
-            # Should return empty list when no documents processed
             assert result == []
             assert len(db.processed_docs) == 0
             assert db.faiss_db is None
@@ -682,7 +669,7 @@ class TestFAISSVectorDatabase:
     @patch("src.vectorstores.faiss.process_pdf_docs")
     def test_add_documents_no_documents_processed(self, mock_process_pdf):
         """Test add_documents when no documents are processed."""
-        mock_process_pdf.return_value = []  # Empty list
+        mock_process_pdf.return_value = []
 
         with patch("src.vectorstores.faiss.HuggingFaceEmbeddings") as mock_hf:
             mock_hf.return_value = Mock()
@@ -695,7 +682,6 @@ class TestFAISSVectorDatabase:
                 folder_paths=["empty.pdf"], file_type="pdf", return_docs=True
             )
 
-            # Should return empty list when no documents processed
             assert result == []
             assert len(db.processed_docs) == 0
             assert db.faiss_db is None

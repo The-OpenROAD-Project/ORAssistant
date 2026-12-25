@@ -79,17 +79,10 @@ class ORFSRag(ORFS):
         ORFS.llm = create_vertex_chat(llm_temp)
     else:
         raise ValueError("LLM_MODEL environment variable not set to a valid value.")
-    ###
-    # TODO: remove fast_mode or keep?
     general_retriever_chain = HybridRetrieverChain(
         embeddings_config=embeddings_config,
         reranking_model_name=reranking_model_name,
         use_cuda=use_cuda,
-        # html_docs_path=[] if fast_mode else ["./data/html/or_website/"],
-        # markdown_docs_path=fastmode_docs_map["general"]
-        # if fast_mode
-        # else markdown_docs_map["general"],
-        # other_docs_path=[] if fast_mode else ["./data/pdf"],
         html_docs_path=["./data/html/or_website/"],
         markdown_docs_path=markdown_docs_map["general"],
         other_docs_path=["./data/pdf"],
@@ -105,9 +98,6 @@ class ORFSRag(ORFS):
         embeddings_config=embeddings_config,
         reranking_model_name=reranking_model_name,
         use_cuda=use_cuda,
-        # markdown_docs_path=fastmode_docs_map["install"]
-        # if fast_mode
-        # else markdown_docs_map["install"],
         markdown_docs_path=markdown_docs_map["install"],
         weights=[0.6, 0.2, 0.2],
         contextual_rerank=True,
@@ -121,10 +111,6 @@ class ORFSRag(ORFS):
         embeddings_config=embeddings_config,
         reranking_model_name=reranking_model_name,
         use_cuda=use_cuda,
-        # markdown_docs_path=fastmode_docs_map["commands"]
-        # if fast_mode
-        # else markdown_docs_map["commands"],
-        # other_docs_path=[] if fast_mode else ["./data/pdf"],
         markdown_docs_path=markdown_docs_map["commands"],
         other_docs_path=["./data/pdf"],
         weights=[0.6, 0.2, 0.2],
@@ -139,9 +125,6 @@ class ORFSRag(ORFS):
         embeddings_config=embeddings_config,
         reranking_model_name=reranking_model_name,
         use_cuda=use_cuda,
-        # html_docs_path=fastmode_docs_map["yosys"]
-        # if fast_mode
-        # else ["./data/html/yosys_docs"],
         html_docs_path=["./data/html/yosys_docs"],
         weights=[0.6, 0.2, 0.2],
         contextual_rerank=True,
@@ -155,9 +138,6 @@ class ORFSRag(ORFS):
         embeddings_config=embeddings_config,
         reranking_model_name=reranking_model_name,
         use_cuda=use_cuda,
-        # html_docs_path=fastmode_docs_map["klayout"]
-        # if fast_mode
-        # else ["./data/html/klayout_docs"],
         html_docs_path=["./data/html/klayout_docs"],
         weights=[0.6, 0.2, 0.2],
         contextual_rerank=True,
@@ -171,9 +151,6 @@ class ORFSRag(ORFS):
         embeddings_config=embeddings_config,
         reranking_model_name=reranking_model_name,
         use_cuda=use_cuda,
-        # markdown_docs_path=fastmode_docs_map["errinfo"]
-        # if fast_mode
-        # else markdown_docs_map["errinfo"],
         markdown_docs_path=markdown_docs_map["errinfo"],
         weights=[0.6, 0.2, 0.2],
         contextual_rerank=True,
@@ -183,7 +160,6 @@ class ORFSRag(ORFS):
     errinfo_retriever_chain.create_hybrid_retriever()
     ORFS.errinfo_retriever = errinfo_retriever_chain.retriever
 
-    # TODO: make callable as mcp tool?
     @staticmethod
     @ORFS.mcp.tool
     def retrieve_general(query: str) -> Tuple[str, list[str], list[str], list[str]]:

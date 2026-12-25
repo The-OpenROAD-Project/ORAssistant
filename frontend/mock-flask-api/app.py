@@ -7,16 +7,14 @@ from flask import Flask, request, jsonify, Response, stream_with_context
 from flask_cors import CORS
 
 app = Flask(__name__)
-CORS(app)  # Enable CORS for Next.js
+CORS(app)
 app.config["DEBUG"] = os.getenv("FLASK_DEBUG", "False").lower() == "true"
 PORT = int(os.getenv("PORT", 8000))
 
-# --- In-Memory Database ---
 # Structure mimics: backend/src/database/models.py
 conversations_db: dict[str, dict[str, Any]] = {}
 
 
-# --- Helpers ---
 def get_utc_now():
     return datetime.now(timezone.utc).isoformat()
 
@@ -35,9 +33,6 @@ def generate_fake_context():
             },
         ]
     }
-
-
-# Validation helpers and error handling
 
 
 class ValidationError(ValueError):
@@ -81,15 +76,11 @@ def internal_error(error):
     return jsonify({"error": "Internal server error"}), 500
 
 
-# --- Routes matching backend/src/api/routers ---
-
-
 @app.route("/healthcheck", methods=["GET"])
 def healthcheck():
     return jsonify({"status": "ok"})
 
 
-# --- Helpers Router (backend/src/api/routers/helpers.py) ---
 @app.route("/helpers/suggestedQuestions", methods=["POST"])
 def suggested_questions():
     """
@@ -106,9 +97,6 @@ def suggested_questions():
             ]
         }
     )
-
-
-# --- Conversations Router (backend/src/api/routers/conversations.py) ---
 
 
 @app.route("/conversations", methods=["POST"])
@@ -205,7 +193,6 @@ def agent_retriever():
     if conv_id and not isinstance(conv_id, str):
         raise ValidationError("conversation_uuid must be a string.")
 
-    # 1. Handle Conversation Creation if ID is missing
     if not conv_id or conv_id not in conversations_db:
         conv_id = str(uuid.uuid4())
         title = user_query[:100]
@@ -217,7 +204,6 @@ def agent_retriever():
             "messages": [],
         }
 
-    # 2. Save User Message
     conversations_db[conv_id]["messages"].append(
         {
             "uuid": str(uuid.uuid4()),
@@ -228,15 +214,12 @@ def agent_retriever():
         }
     )
 
-    # Simulate Latency
     time.sleep(1)
 
-    # 3. Generate Fake Answer
     fake_answer = f"This is a **mock backend** response to: '{user_query}'.\n\nI am simulating the `RetrieverGraph`. Here is some information about OpenROAD:\n\n- It is an open-source flow.\n- It uses yosys, openSTA, etc."
     context_sources = generate_fake_context()
     tools_used = ["retrieve_general"]
 
-    # 4. Save Assistant Message
     conversations_db[conv_id]["messages"].append(
         {
             "uuid": str(uuid.uuid4()),
@@ -251,7 +234,6 @@ def agent_retriever():
 
     conversations_db[conv_id]["updated_at"] = get_utc_now()
 
-    # 5. Return ChatResponse model
     return jsonify(
         {
             "response": fake_answer,
@@ -279,7 +261,6 @@ def agent_retriever_stream():
     if conv_id and not isinstance(conv_id, str):
         raise ValidationError("conversation_uuid must be a string.")
 
-    # Handle logic to find/create conversation (same as above)
     if not conv_id or conv_id not in conversations_db:
         conv_id = str(uuid.uuid4())
         title = user_query[:100]
@@ -291,7 +272,6 @@ def agent_retriever_stream():
             "messages": [],
         }
 
-    # Save User Message
     conversations_db[conv_id]["messages"].append(
         {
             "uuid": str(uuid.uuid4()),
@@ -303,16 +283,13 @@ def agent_retriever_stream():
     )
 
     def generate():
-        # 1. Simulate "Thinking"
         time.sleep(0.5)
 
-        # 2. Send Sources first (Mimicking backend behavior)
         sources = ["https://openroad.readthedocs.io/en/latest/", "manpages/ant.md"]
         yield f"Sources: {', '.join(sources)}\n\n"
 
         time.sleep(0.5)
 
-        # 3. Stream Text Chunks
         full_response = f"I am streaming a response regarding **{user_query}**.\n\n"
         yield full_response
 
@@ -323,9 +300,8 @@ def agent_retriever_stream():
             chunk = word + " "
             buffer += chunk
             yield chunk
-            time.sleep(0.1)  # Simulate token generation speed
+            time.sleep(0.1)
 
-        # 4. Save the completed message to DB (for history)
         conversations_db[conv_id]["messages"].append(
             {
                 "uuid": str(uuid.uuid4()),

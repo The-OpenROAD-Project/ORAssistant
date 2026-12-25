@@ -19,7 +19,6 @@ class TestORFSMake:
         mock_server.makefile_pointer = None
         mock_server.dynamic_makefile = False
 
-        # Create necessary directory structure
         design_dir = tmp_path / "flow" / "designs" / "sky130hd" / "riscv32i"
         design_dir.mkdir(parents=True, exist_ok=True)
 
@@ -52,7 +51,6 @@ class TestORFSMake:
 
         make._get_default_env()
 
-        # Check required variables are set
         assert "PLATFORM" in mock_orfs_server.orfs_env
         assert "DESIGN_NAME" in mock_orfs_server.orfs_env
         assert "DESIGN_NICKNAME" in mock_orfs_server.orfs_env
@@ -61,7 +59,6 @@ class TestORFSMake:
         assert "CORE_UTILIZATION" in mock_orfs_server.orfs_env
         assert "PLACE_DENSITY" in mock_orfs_server.orfs_env
 
-        # Check values match server config
         assert mock_orfs_server.orfs_env["PLATFORM"] == "sky130hd"
         assert mock_orfs_server.orfs_env["DESIGN_NAME"] == "riscv32i"
         assert mock_orfs_server.orfs_env["CORE_UTILIZATION"] == "50"
@@ -71,7 +68,6 @@ class TestORFSMake:
         ORFS.server = mock_orfs_server
         mock_orfs_server.orfs_env = {}
 
-        # Access the underlying function from the FunctionTool
         result = ORFSMake.create_dynamic_makefile("test")
 
         assert result == "no env vars"
@@ -87,24 +83,19 @@ class TestORFSMake:
 
         result = ORFSMake.create_dynamic_makefile("test")
 
-        # Check dynamic_makefile flag is set
         assert mock_orfs_server.dynamic_makefile is True
 
-        # Check makefile_pointer is set
         expected_path = f"{mock_orfs_server.flow_dir}/designs/{mock_orfs_server.platform}/{mock_orfs_server.design}/dynamic_config.mk"
         assert mock_orfs_server.makefile_pointer == expected_path
 
-        # Check file was created
         assert os.path.exists(expected_path)
 
-        # Check file contents
         with open(expected_path, "r") as f:
             content = f.read()
             assert "export PLATFORM = sky130hd" in content
             assert "export DESIGN_NAME = riscv32i" in content
             assert "export CORE_UTILIZATION = 50" in content
 
-        # Check result format
         assert "PLATFORM: sky130hd" in result
         assert "DESIGN_NAME: riscv32i" in result
         assert "CORE_UTILIZATION: 50" in result
@@ -118,12 +109,10 @@ class TestORFSMake:
         mock_orfs_server.design = None
         mock_orfs_server.orfs_env = {"TEST": "value"}
 
-        # Mock the initialization methods
         mock_orfs_server._get_designs_impl = Mock()
         mock_orfs_server._get_platforms_impl = Mock()
         mock_orfs_server._get_default_env = Mock()
 
-        # Set values after init calls
         def set_platform():
             mock_orfs_server.platform = "sky130hd"
 
@@ -135,7 +124,6 @@ class TestORFSMake:
 
         _result = ORFSMake.create_dynamic_makefile("test")
 
-        # Verify initialization was called
         mock_orfs_server._get_designs_impl.assert_called_once()
         mock_orfs_server._get_platforms_impl.assert_called_once()
         mock_orfs_server._get_default_env.assert_called_once()
@@ -149,7 +137,6 @@ class TestORFSMake:
         ORFS.server = mock_orfs_server
         ORFS.llm = Mock()
 
-        # Mock initialization methods
         mock_orfs_server._get_designs_impl = Mock()
         mock_orfs_server._get_platforms_impl = Mock()
         mock_orfs_server._get_default_env = Mock()
@@ -157,24 +144,20 @@ class TestORFSMake:
             return_value=["documentation context", []]
         )
 
-        # Mock the LLM chain
         mock_chain = Mock()
         mock_chain.invoke.return_value = {
             "CLOCK_PERIOD": "10.0",
             "CORE_UTILIZATION": "60",
         }
 
-        # Setup chain building
         mock_prompt_template.from_template.return_value.__or__ = Mock(
             return_value=Mock(__or__=Mock(return_value=mock_chain))
         )
 
         result = ORFSMake.get_env_vars("get clock and utilization variables")
 
-        # Check return value
         assert result == "done env"
 
-        # Verify environment was updated
         assert "CLOCK_PERIOD" in mock_orfs_server.orfs_env
         assert "CORE_UTILIZATION" in mock_orfs_server.orfs_env
         assert mock_orfs_server.orfs_env["CLOCK_PERIOD"] == "10.0"
@@ -202,17 +185,15 @@ class TestORFSMake:
         ORFS.server = mock_orfs_server
         mock_orfs_server.orfs_env = {
             "PLATFORM": "asap7",
-            "CORE_AREA": "$(shell export VAR=1 && echo 100)",  # Legitimate Makefile syntax
-            "DIE_AREA": "$(PLATFORM_DIR)/$(DESIGN_NAME)",  # Variable reference
+            "CORE_AREA": "$(shell export VAR=1 && echo 100)",
+            "DIE_AREA": "$(PLATFORM_DIR)/$(DESIGN_NAME)",
         }
 
         _result = ORFSMake.create_dynamic_makefile("test")
 
-        # Check file was created
         expected_path = f"{mock_orfs_server.flow_dir}/designs/{mock_orfs_server.platform}/{mock_orfs_server.design}/dynamic_config.mk"
         assert os.path.exists(expected_path)
 
-        # Verify Makefile syntax is preserved
         with open(expected_path, "r") as f:
             content = f.read()
             assert "export CORE_AREA = $(shell export VAR=1 && echo 100)" in content

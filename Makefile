@@ -55,7 +55,6 @@ docker-down-ci:
 docker-dev:
 	@docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build --wait
 
-# --- Development Commands ---
 .PHONY: seed-credentials
 seed-credentials:
 	@for dir in backend/src evaluation/auto_evaluation/src; do \

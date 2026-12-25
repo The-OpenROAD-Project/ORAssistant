@@ -36,11 +36,9 @@ class TestHealthCheckAPI:
 
     def test_healthcheck_response_model_validation(self):
         """Test HealthCheckResponse model validation."""
-        # Test with valid status
         response = HealthCheckResponse(status="healthy")
         assert response.status == "healthy"
 
-        # Test with empty status
         response = HealthCheckResponse(status="")
         assert response.status == ""
 

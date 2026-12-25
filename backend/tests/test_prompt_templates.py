@@ -14,7 +14,6 @@ class TestPromptTemplates:
         """Test that prompt template contains expected placeholders."""
         template = suggested_questions_prompt_template
 
-        # Should contain placeholders for formatting
         assert "{latest_question}" in template
         assert "{assistant_answer}" in template
 
@@ -27,11 +26,9 @@ class TestPromptTemplates:
             assistant_answer="OpenROAD is an open-source tool for ASIC design.",
         )
 
-        # Should contain the formatted values
         assert "What is OpenROAD?" in formatted
         assert "OpenROAD is an open-source tool for ASIC design." in formatted
 
-        # Should not contain unformatted placeholders
         assert "{latest_question}" not in formatted
         assert "{assistant_answer}" not in formatted
 
@@ -39,7 +36,6 @@ class TestPromptTemplates:
         """Test that prompt template contains expected content."""
         template = suggested_questions_prompt_template
 
-        # Should contain instructions about generating questions
         assert "question" in template.lower()
         assert "suggest" in template.lower() or "generate" in template.lower()
 

@@ -214,7 +214,6 @@ class TestInitDatabase:
 
             assert result is True
             mock_create_engine.assert_called_once()
-            # Verify pool configuration
             call_kwargs = mock_create_engine.call_args[1]
             assert call_kwargs["pool_size"] == 10
             assert call_kwargs["max_overflow"] == 20
@@ -363,14 +362,12 @@ class TestGetDb:
             mock_session = Mock()
             mock_session_local.return_value = mock_session
 
-            # Use generator
             gen = get_db()
             session = next(gen)
 
             mock_init.assert_called_once()
             assert session == mock_session
 
-            # Clean up generator
             try:
                 next(gen)
             except StopIteration:
@@ -403,19 +400,16 @@ class TestGetDb:
         ), patch.object(config, "SessionLocal", mock_session_local), patch.object(
             config, "_db_initialized", True
         ):
-            # Use generator
             gen = get_db()
             session = next(gen)
 
             assert session == mock_session
 
-            # Trigger finally block by completing iteration
             try:
                 next(gen)
             except StopIteration:
                 pass
 
-            # Verify session was closed
             mock_session.close.assert_called_once()
 
     def test_get_db_closes_session_on_exception(self):
@@ -433,17 +427,14 @@ class TestGetDb:
             gen = get_db()
             _session = next(gen)
 
-            # Simulate exception in code using the session
             try:
                 raise ValueError("Test exception")
             except ValueError:
                 pass
 
-            # Complete generator
             try:
                 next(gen)
             except StopIteration:
                 pass
 
-            # Session should still be closed
             mock_session.close.assert_called_once()

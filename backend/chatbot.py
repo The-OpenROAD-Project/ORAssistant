@@ -77,7 +77,6 @@ def parse_output(output: list) -> tuple[str, list[str], list[str]]:
     fail_msg = "Failed to get response"
     MIN_OUTPUT_LENGTH = 3
 
-    # Validate outputs
     if not isinstance(output, list):
         logging.error(f"Output is not a list: {type(output)}")
         return fail_msg, [], []
@@ -87,13 +86,11 @@ def parse_output(output: list) -> tuple[str, list[str], list[str]]:
         )
         return fail_msg, [], []
 
-    # Validate last element contains generation
     last = output[-1]
     if not isinstance(last, dict):
         logging.error(f"Last element is not a dict: {type(last)}")
         return fail_msg, [], []
 
-    # Determine if RAG or agent mode
     is_rag = "rag_generate" in last
     key = "rag_generate" if is_rag else "generate"
 
@@ -132,7 +129,6 @@ def parse_output(output: list) -> tuple[str, list[str], list[str]]:
                     urls = tool_out.get("urls", [])
                     sources.extend(urls)
 
-    # Deduplicate sources
     return response, list(set(sources)), tools
 
 
@@ -272,7 +268,6 @@ def main() -> None:
         console.print("[yellow]Please report this issue if it persists.[/yellow]")
         logging.exception("Unexpected error in main loop")
     finally:
-        # Clean up database session
         if db_generator is not None:
             try:
                 next(db_generator)

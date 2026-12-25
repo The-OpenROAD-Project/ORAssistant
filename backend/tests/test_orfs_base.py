@@ -19,7 +19,6 @@ class TestORFSBase:
         mock_server.env = os.environ.copy()
         mock_server.cur_stage = 0
 
-        # Create mock stages
         mock_server.stages = {
             0: Mock(info=lambda: "synth"),
             1: Mock(info=lambda: "floorplan"),
@@ -37,7 +36,6 @@ class TestORFSBase:
             "final": 5,
         }
 
-        # Create flow directory
         flow_dir = tmp_path / "flow"
         flow_dir.mkdir(parents=True, exist_ok=True)
 
@@ -60,7 +58,6 @@ class TestORFSBase:
             assert _should_skip_gui() is False
 
         with patch.dict(os.environ, {}, clear=True):
-            # Default should be false
             assert _should_skip_gui() is False
 
     def test_get_platforms_impl(self, mock_orfs_server):
@@ -130,7 +127,6 @@ class TestORFSBase:
         """Test _run_command executes successfully."""
         ORFS.server = mock_orfs_server
 
-        # Mock subprocess
         mock_process = Mock()
         mock_process.returncode = 0
         mock_process.stdout = iter(["Line 1\n", "Line 2\n", "Complete\n"])
@@ -140,7 +136,6 @@ class TestORFSBase:
         base = ORFSBase()
         base._run_command("make synth")
 
-        # Verify subprocess was called
         mock_popen.assert_called_once()
         assert "['make', 'synth']" in str(mock_popen.call_args)
 
@@ -149,7 +144,6 @@ class TestORFSBase:
         """Test _run_command raises exception on failure."""
         ORFS.server = mock_orfs_server
 
-        # Mock subprocess failure
         mock_process = Mock()
         mock_process.returncode = 1
         mock_process.stdout = iter(["Error occurred\n"])
@@ -174,10 +168,8 @@ class TestORFSBase:
         base = ORFSBase()
         base._command("synth")
 
-        # Verify we're back in original directory
         assert os.getcwd() == original_dir
 
-        # Verify _run_command was called
         mock_orfs_server._run_command.assert_called_once()
 
     def test_get_platforms_tool(self, mock_orfs_server):
@@ -268,7 +260,6 @@ class TestORFSBase:
         with patch.dict(os.environ, {"DISABLE_GUI": "false"}):
             _result = ORFSBase.jump("synth")
 
-        # Should call both synth and gui_synth
         assert mock_orfs_server._command.call_count == 2
         mock_orfs_server._command.assert_any_call("synth")
         mock_orfs_server._command.assert_any_call("gui_synth")
@@ -278,7 +269,6 @@ class TestORFSBase:
         ORFS.server = mock_orfs_server
         mock_orfs_server._check_configuration = Mock()
 
-        # Make GUI command fail
         def command_side_effect(cmd):
             if cmd.startswith("gui_"):
                 raise subprocess.CalledProcessError(1, cmd)
@@ -288,7 +278,6 @@ class TestORFSBase:
         with patch.dict(os.environ, {"DISABLE_GUI": "false"}):
             result = ORFSBase.jump("synth")
 
-        # Should still return success even though GUI failed
         assert result == "finished synth"
 
     def test_step_advances_stage(self, mock_orfs_server):
@@ -308,14 +297,13 @@ class TestORFSBase:
     def test_step_at_end_of_pipeline(self, mock_orfs_server):
         """Test step at end of pipeline doesn't advance beyond final stage."""
         ORFS.server = mock_orfs_server
-        mock_orfs_server.cur_stage = 5  # Final stage
+        mock_orfs_server.cur_stage = 5
         mock_orfs_server._check_configuration = Mock()
         mock_orfs_server._command = Mock()
 
         with patch.dict(os.environ, {"DISABLE_GUI": "true"}):
             result = ORFSBase.step()
 
-        # Should stay at stage 5
         assert mock_orfs_server.cur_stage == 5
         assert result == "finished final"
 
@@ -329,7 +317,6 @@ class TestORFSBase:
         with patch.dict(os.environ, {"DISABLE_GUI": "false"}):
             _result = ORFSBase.step()
 
-        # Should call both floorplan and gui_floorplan
         assert mock_orfs_server._command.call_count == 2
         mock_orfs_server._command.assert_any_call("floorplan")
         mock_orfs_server._command.assert_any_call("gui_floorplan")

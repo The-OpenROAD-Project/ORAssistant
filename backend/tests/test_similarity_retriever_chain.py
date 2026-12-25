@@ -31,11 +31,9 @@ class TestSimilarityRetrieverChain:
             other_docs_path=other_docs_path,
         )
 
-        # Test inherited properties
         assert chain.llm_model == mock_llm
         assert chain.vector_db == mock_vector_db
 
-        # Test SimilarityRetrieverChain specific properties
         assert chain.embeddings_config == embeddings_config
         assert chain.use_cuda is True
         assert chain.chunk_size == 1000
@@ -48,12 +46,11 @@ class TestSimilarityRetrieverChain:
         """Test SimilarityRetrieverChain initialization with minimal parameters."""
         chain = SimilarityRetrieverChain()
 
-        # Test defaults
         assert chain.llm_model is None
         assert chain.vector_db is None
         assert chain.embeddings_config is None
         assert chain.use_cuda is False
-        assert chain.chunk_size == 500  # default
+        assert chain.chunk_size == 500
         assert chain.markdown_docs_path is None
         assert chain.manpages_path is None
         assert chain.html_docs_path is None
@@ -61,17 +58,14 @@ class TestSimilarityRetrieverChain:
 
     def test_instance_counter_and_naming(self):
         """Test that instance counter works and names are generated correctly."""
-        # Get current count
         initial_count = SimilarityRetrieverChain.count
 
         chain1 = SimilarityRetrieverChain()
         chain2 = SimilarityRetrieverChain()
         chain3 = SimilarityRetrieverChain()
 
-        # Test that count incremented
         assert SimilarityRetrieverChain.count == initial_count + 3
 
-        # Test that names are generated correctly
         assert chain1.name == f"similarity_INST{initial_count + 1}"
         assert chain2.name == f"similarity_INST{initial_count + 2}"
         assert chain3.name == f"similarity_INST{initial_count + 3}"
@@ -85,14 +79,12 @@ class TestSimilarityRetrieverChain:
             llm_model=mock_llm, prompt_template_str=prompt_template
         )
 
-        # Test that it has BaseChain methods
         assert hasattr(chain, "create_llm_chain")
         assert hasattr(chain, "get_llm_chain")
         assert hasattr(chain, "prompt_template")
 
-        # Test that BaseChain initialization worked
         assert chain.llm_model == mock_llm
-        assert chain.llm_chain is None  # Not created yet
+        assert chain.llm_chain is None
 
     def test_embeddings_config_parameter(self):
         """Test embeddings configuration parameter handling."""
@@ -148,10 +140,8 @@ class TestSimilarityRetrieverChain:
         chain1 = SimilarityRetrieverChain(chunk_size=100)
         chain2 = SimilarityRetrieverChain(chunk_size=200)
 
-        # Class variable should be shared and incremented
         assert chain1.count == chain2.count == initial_count + 2
 
-        # Instance variables should be independent
         assert chain1.chunk_size == 100
         assert chain2.chunk_size == 200
         assert chain1.name != chain2.name
@@ -181,11 +171,9 @@ class TestSimilarityRetrieverChain:
     @pytest.mark.integration
     def test_similarity_retriever_chain_with_mock_components(self):
         """Test SimilarityRetrieverChain with mocked components for integration."""
-        # Create mock components
         mock_llm = Mock()
         mock_vector_db = Mock()
 
-        # Create chain with realistic configuration
         chain = SimilarityRetrieverChain(
             llm_model=mock_llm,
             prompt_template_str="Answer the question: {query}",
@@ -199,14 +187,12 @@ class TestSimilarityRetrieverChain:
             other_docs_path=["./data/pdf/OR_publications"],
         )
 
-        # Test that all components are properly set
         assert chain.llm_model is mock_llm
         assert chain.vector_db is mock_vector_db
         assert chain.embeddings_config["type"] == "HF"
         assert len(chain.markdown_docs_path) == 2
         assert len(chain.html_docs_path) == 2
 
-        # Test that BaseChain methods are available
         assert hasattr(chain, "get_llm_chain")
         assert hasattr(chain, "create_llm_chain")
 
@@ -215,10 +201,8 @@ class TestSimilarityRetrieverChain:
         chains = [SimilarityRetrieverChain() for _ in range(5)]
         names = [chain.name for chain in chains]
 
-        # All names should be unique
         assert len(names) == len(set(names))
 
-        # All names should follow the pattern
         for name in names:
             assert name.startswith("similarity_INST")
             assert name.split("similarity_INST")[1].isdigit()
@@ -280,7 +264,6 @@ class TestSimilarityRetrieverChain:
 
     def test_create_vector_db_incomplete_config_raises_error(self):
         """Test that incomplete embeddings config raises error."""
-        # Missing 'name' key
         chain = SimilarityRetrieverChain(embeddings_config={"type": "HF", "name": None})
 
         with pytest.raises(
@@ -288,7 +271,6 @@ class TestSimilarityRetrieverChain:
         ):
             chain.create_vector_db()
 
-        # Missing 'type' key
         chain = SimilarityRetrieverChain(
             embeddings_config={"name": "test-model", "type": None}
         )
@@ -316,19 +298,16 @@ class TestSimilarityRetrieverChain:
             html_docs_path=["./html"],
         )
 
-        # Ensure vector_db is None initially
         assert chain.vector_db is None
 
         chain.embed_docs()
 
-        # Should have created vector_db
         assert chain.vector_db == mock_db_instance
         mock_faiss_db.assert_called_once()
 
     @patch("os.walk")
     def test_embed_docs_processes_pdf_files(self, mock_walk):
         """Test that embed_docs processes PDF files from other_docs_path."""
-        # Mock os.walk to return some PDF files
         mock_walk.return_value = [
             ("/path/to/pdfs", [], ["doc1.pdf", "doc2.txt", "doc3.pdf"]),
             ("/path/to/pdfs/subdir", [], ["doc4.pdf"]),
@@ -342,12 +321,10 @@ class TestSimilarityRetrieverChain:
 
         chain.embed_docs()
 
-        # Should have called add_documents with PDF files only
         mock_vector_db.add_documents.assert_called_once()
         call_args = mock_vector_db.add_documents.call_args
         pdf_files = call_args[1]["folder_paths"]
 
-        # Should contain only PDF files
         assert len(pdf_files) == 3
         assert all(f.endswith(".pdf") for f in pdf_files)
         assert "/path/to/pdfs/doc1.pdf" in pdf_files
@@ -363,7 +340,6 @@ class TestSimilarityRetrieverChain:
 
         chain.embed_docs()
 
-        # Should save database with chain name
         mock_vector_db.save_db.assert_called_once_with(chain.name)
 
     def test_embed_docs_skips_none_paths(self):
@@ -380,13 +356,11 @@ class TestSimilarityRetrieverChain:
 
         chain.embed_docs()
 
-        # Should not call any add methods
         mock_vector_db.add_md_docs.assert_not_called()
         mock_vector_db.add_md_manpages.assert_not_called()
         mock_vector_db.add_documents.assert_not_called()
         mock_vector_db.add_html.assert_not_called()
 
-        # Should still save database
         mock_vector_db.save_db.assert_called_once()
 
     def test_create_similarity_retriever_success(self):
@@ -415,7 +389,6 @@ class TestSimilarityRetrieverChain:
         )
         chain.vector_db = None
 
-        # Mock the embed_docs method to prevent it from trying to create vector_db
         with patch.object(chain, "embed_docs"):
             with pytest.raises(ValueError, match="FAISS Vector DB not created"):
                 chain.create_similarity_retriever()

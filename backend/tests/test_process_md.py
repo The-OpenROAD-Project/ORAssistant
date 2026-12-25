@@ -16,7 +16,6 @@ class TestMdToText:
 
         assert "Hello World" in result
         assert "This is bold text." in result
-        # Should not contain markdown syntax
         assert "#" not in result
         assert "**" not in result
 
@@ -29,7 +28,6 @@ class TestMdToText:
         result = md_to_text(md_content)
 
         assert "Check out OpenROAD for more info." in result
-        # Should not contain markdown link syntax
         assert "[" not in result
         assert "]" not in result
         assert "(" not in result or ")" not in result
@@ -107,7 +105,6 @@ Then proceed."""
 
         result = md_to_text(md_content)
 
-        # Should return minimal whitespace
         assert result.strip() == ""
 
     def test_md_to_text_complex_formatting(self):
@@ -134,7 +131,6 @@ For more details, see [documentation](https://docs.example.com)."""
 
         result = md_to_text(md_content)
 
-        # Check content is preserved
         assert "OpenROAD Flow" in result
         assert "OpenROAD" in result
         assert "Synthesis" in result
@@ -336,9 +332,7 @@ class TestProcessMd:
         """Test processing when source not found in source_list.json."""
         mock_exists.return_value = True
         mock_listdir.return_value = ["file.md"]
-        mock_open.return_value.__enter__.return_value.read.return_value = (
-            "{}"  # Empty JSON
-        )
+        mock_open.return_value.__enter__.return_value.read.return_value = "{}"
 
         mock_docs = [
             Document(page_content="Test content", metadata={"source": "missing.md"})

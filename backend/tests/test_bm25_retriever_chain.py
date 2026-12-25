@@ -26,20 +26,17 @@ class TestBM25RetrieverChain:
             other_docs_path=["./data/pdf"],
         )
 
-        # Test inherited properties from SimilarityRetrieverChain
         assert chain.llm_model == mock_llm
         assert chain.embeddings_config == embeddings_config
         assert chain.use_cuda is True
         assert chain.chunk_size == 1000
 
-        # Test BM25RetrieverChain specific properties
         assert chain.retriever is None
 
     def test_init_with_minimal_parameters(self):
         """Test BM25RetrieverChain initialization with minimal parameters."""
         chain = BM25RetrieverChain()
 
-        # Test defaults
         assert chain.llm_model is None
         assert chain.embeddings_config is None
         assert chain.use_cuda is False
@@ -50,12 +47,10 @@ class TestBM25RetrieverChain:
         """Test that BM25RetrieverChain properly inherits from SimilarityRetrieverChain."""
         chain = BM25RetrieverChain()
 
-        # Should have SimilarityRetrieverChain methods
         assert hasattr(chain, "name")
         assert hasattr(chain, "embeddings_config")
         assert hasattr(chain, "markdown_docs_path")
 
-        # Should have BaseChain methods via inheritance
         assert hasattr(chain, "create_llm_chain")
         assert hasattr(chain, "get_llm_chain")
 
@@ -67,7 +62,6 @@ class TestBM25RetrieverChain:
 
         chain = BM25RetrieverChain()
 
-        # Provide documents directly
         sample_docs = [
             Document(page_content="Test content 1", metadata={"source": "test1.md"}),
             Document(page_content="Test content 2", metadata={"source": "test2.md"}),
@@ -94,17 +88,9 @@ class TestBM25RetrieverChain:
 
         chain.create_bm25_retriever(embedded_docs=sample_docs)
 
-        # Should use default search_k=5
         mock_bm25_retriever.from_documents.assert_called_once_with(
             documents=sample_docs, search_kwargs={"k": 5}
         )
-
-    # Note: Skipping complex parent method tests that require extensive mocking
-    # These tests would require mocking the entire SimilarityRetrieverChain workflow
-    # @patch('src.chains.bm25_retriever_chain.BM25Retriever')
-    # def test_create_bm25_retriever_without_provided_docs(self, mock_bm25_retriever):
-    #     """Test creating BM25 retriever without provided documents (calls parent methods)."""
-    #     pass
 
     @patch("src.chains.bm25_retriever_chain.BM25Retriever")
     def test_create_bm25_retriever_with_document_list(self, mock_bm25_retriever):
@@ -114,7 +100,6 @@ class TestBM25RetrieverChain:
 
         chain = BM25RetrieverChain()
 
-        # Test with a regular list of documents
         docs = [
             Document(page_content="Doc1", metadata={"source": "doc1.md"}),
             Document(page_content="Doc2", metadata={"source": "doc2.md"}),
@@ -122,7 +107,6 @@ class TestBM25RetrieverChain:
 
         chain.create_bm25_retriever(embedded_docs=docs)
 
-        # Should pass all documents directly to BM25Retriever
         call_args = mock_bm25_retriever.from_documents.call_args
         documents = call_args[1]["documents"]
         assert len(documents) == 2
@@ -151,12 +135,10 @@ class TestBM25RetrieverChain:
         """Test the complete inheritance chain."""
         chain = BM25RetrieverChain()
 
-        # Should inherit from SimilarityRetrieverChain
         from src.chains.similarity_retriever_chain import SimilarityRetrieverChain
 
         assert isinstance(chain, SimilarityRetrieverChain)
 
-        # Should also inherit from BaseChain (via SimilarityRetrieverChain)
         from src.chains.base_chain import BaseChain
 
         assert isinstance(chain, BaseChain)
@@ -164,7 +146,6 @@ class TestBM25RetrieverChain:
     @pytest.mark.integration
     def test_bm25_retriever_chain_realistic_workflow(self):
         """Test BM25RetrieverChain with realistic configuration."""
-        # Create chain with realistic parameters
         chain = BM25RetrieverChain(
             prompt_template_str="Answer the question: {query}",
             embeddings_config={"type": "HF", "name": "all-MiniLM-L6-v2"},
@@ -173,14 +154,12 @@ class TestBM25RetrieverChain:
             manpages_path=["./data/markdown/manpages"],
         )
 
-        # Test that configuration is properly set
         assert chain.chunk_size == 500
         assert chain.embeddings_config["type"] == "HF"
         assert len(chain.markdown_docs_path) == 1
         assert len(chain.manpages_path) == 1
         assert chain.retriever is None
 
-        # Test that it has the expected name pattern (from SimilarityRetrieverChain)
         assert hasattr(chain, "name")
         assert chain.name.startswith("similarity_INST")
 
@@ -196,7 +175,6 @@ class TestBM25RetrieverChain:
             html_docs_path=["html_path"],
         )
 
-        # Verify parent class received the parameters
         assert chain.embeddings_config == embeddings_config
         assert chain.use_cuda is True
         assert chain.chunk_size == 1000

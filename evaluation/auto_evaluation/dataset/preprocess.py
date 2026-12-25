@@ -16,7 +16,7 @@ def read_data(csv_file: str) -> list[dict]:
     questions = []
     with open(csv_file, "r") as f:
         reader = csv.reader(f)
-        header = next(reader)  # Skip the header row
+        header = next(reader)
         assert len(header) == 2, "CSV file must have exactly 2 columns"
         for row in reader:
             questions.append(

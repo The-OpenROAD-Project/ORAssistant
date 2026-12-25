@@ -79,8 +79,8 @@ class HybridRetrieverChain(BaseChain):
         if self.vector_db is None:
             cur_path = os.path.abspath(__file__)
             path = os.path.join(cur_path, "../../../", "faiss_db")
-            path = os.path.abspath(path)  # Ensure proper parent directory
-            path_flag = os.path.isdir(path)  # Checks if database already exists
+            path = os.path.abspath(path)
+            path_flag = os.path.isdir(path)
             database_name = similarity_retriever_chain.name
             if path_flag and database_name in os.listdir(path):
                 if database_name in os.listdir(path):
