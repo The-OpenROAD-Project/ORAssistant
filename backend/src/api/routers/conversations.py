@@ -518,6 +518,7 @@ async def get_response_stream(user_input: UserInput, db: Session | None) -> Any:
     }
 
     urls: list[str] = []
+    retriever_runs: set[str | None] = set()
     current_llm_call_count = 1
     chunks: list[str] = []
 
@@ -530,6 +531,12 @@ async def get_response_stream(user_input: UserInput, db: Session | None) -> Any:
                 current_llm_call_count += 1
 
             if chunk == "on_retriever_start" or chunk == "on_retriever_end":
+                # The hybrid retriever runs other retrievers inside it, and each
+                # one sends events. Only the outermost one returns the
+                # documents that the LLM gets.
+                retriever_runs.add(event.get("run_id"))
+                if not retriever_runs.isdisjoint(event.get("parent_ids", [])):
+                    continue
                 event_data: Any = event.get("data", {})
                 output_docs: list[Any] = event_data.get("output", [])
                 for document in output_docs:
