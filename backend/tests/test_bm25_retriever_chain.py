@@ -2,7 +2,7 @@ import pytest
 from unittest.mock import Mock, patch
 from langchain_core.documents import Document
 
-from src.chains.bm25_retriever_chain import BM25RetrieverChain
+from src.chains.bm25_retriever_chain import BM25RetrieverChain, tokenize
 
 
 class TestBM25RetrieverChain:
@@ -71,7 +71,9 @@ class TestBM25RetrieverChain:
 
         assert chain.retriever is mock_retriever
         mock_bm25_retriever.from_documents.assert_called_once_with(
-            documents=sample_docs, search_kwargs={"k": 3}
+            documents=sample_docs,
+            preprocess_func=tokenize,
+            search_kwargs={"k": 3},
         )
 
     @patch("src.chains.bm25_retriever_chain.BM25Retriever")
@@ -89,8 +91,48 @@ class TestBM25RetrieverChain:
         chain.create_bm25_retriever(embedded_docs=sample_docs)
 
         mock_bm25_retriever.from_documents.assert_called_once_with(
-            documents=sample_docs, search_kwargs={"k": 5}
+            documents=sample_docs,
+            preprocess_func=tokenize,
+            search_kwargs={"k": 5},
         )
+
+    @pytest.mark.parametrize(
+        "query, expected",
+        [
+            ("GRT-0076", "grt.md"),
+            ("What is GRT-0076?", "grt.md"),
+            ("what does [ERROR grt-0076] mean", "grt.md"),
+            ("How do I use repair_timing?", "rsz.md"),
+        ],
+    )
+    def test_create_bm25_retriever_matches_error_codes_and_commands(
+        self, query, expected
+    ):
+        """Test that case, punctuation and the message table do not hide a match."""
+        # The error page keeps the tool and the number in separate table cells.
+        docs = [
+            Document(
+                page_content="| ANT | 0001 | AntennaChecker.cc:1153 | INFO |- |",
+                metadata={"source": "ant.md"},
+            ),
+            Document(
+                page_content="| GRT | 0076 | GlobalRouter.cpp:120 | ERROR |- |",
+                metadata={"source": "grt.md"},
+            ),
+            Document(
+                page_content="Run `repair_timing`, then check the slack.",
+                metadata={"source": "rsz.md"},
+            ),
+            Document(
+                page_content="What does the flow use? What is the first step?",
+                metadata={"source": "other.md"},
+            ),
+        ]
+        chain = BM25RetrieverChain()
+
+        chain.create_bm25_retriever(embedded_docs=docs)
+
+        assert chain.retriever.invoke(query)[0].metadata["source"] == expected
 
     @patch("src.chains.bm25_retriever_chain.BM25Retriever")
     def test_create_bm25_retriever_with_document_list(self, mock_bm25_retriever):

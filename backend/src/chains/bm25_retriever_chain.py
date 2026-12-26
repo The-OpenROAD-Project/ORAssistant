@@ -1,3 +1,4 @@
+import re
 from typing import Optional, Iterable, Union
 
 from langchain_community.retrievers import BM25Retriever
@@ -7,6 +8,16 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_ollama import ChatOllama
 
 from .similarity_retriever_chain import SimilarityRetrieverChain
+
+
+def tokenize(text: str) -> list[str]:
+    """Split text into lowercase words for BM25.
+
+    The default of BM25Retriever splits on whitespace only, so "GRT-0076?"
+    does not match the "| GRT | 0076 |" row of the error message table. An
+    underscore stays in the word, so a command name is one token.
+    """
+    return re.findall(r"\w+", text.lower())
 
 
 class BM25RetrieverChain(SimilarityRetrieverChain):
@@ -61,5 +72,7 @@ class BM25RetrieverChain(SimilarityRetrieverChain):
                 embedded_docs += processed_rtdocs
 
         self.retriever = BM25Retriever.from_documents(
-            documents=embedded_docs, search_kwargs={"k": search_k}
+            documents=embedded_docs,
+            preprocess_func=tokenize,
+            search_kwargs={"k": search_k},
         )
