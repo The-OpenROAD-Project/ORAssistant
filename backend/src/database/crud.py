@@ -12,6 +12,9 @@ logger = logging.getLogger(__name__)
 # its title.
 QUESTION_TITLE_LENGTH = 100
 
+# The LLM gets at most this many messages of a conversation.
+HISTORY_MESSAGE_LIMIT = 100
+
 
 def create_conversation(
     db: Session, conversation_uuid: Optional[UUID] = None, title: Optional[str] = None
@@ -159,7 +162,15 @@ def delete_message(db: Session, message_id: UUID) -> bool:
 def get_conversation_history(
     db: Session, conversation_uuid: UUID
 ) -> list[dict[str, str]]:
-    messages = get_conversation_messages(db, conversation_uuid)
+    # Read the latest messages, so a long conversation forgets its start.
+    latest = (
+        db.query(Message)
+        .filter(Message.conversation_uuid == conversation_uuid)
+        .order_by(Message.created_at.desc())
+        .limit(HISTORY_MESSAGE_LIMIT)
+        .all()
+    )
+    messages = reversed(latest)
     history = []
     current_pair: dict[str, str] = {}
 
