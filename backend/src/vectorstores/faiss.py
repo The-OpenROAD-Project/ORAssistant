@@ -109,9 +109,8 @@ def create_embedding_model(
     """
     if embeddings_type == "GOOGLE_GENAI":
         logging.info("Using Google GenerativeAI embeddings...")
-        return _RetryingGoogleGenerativeAIEmbeddings(
-            model=model_name, task_type="retrieval_document"
-        )
+        # Leave task_type unset: a fixed value would also apply to queries.
+        return _RetryingGoogleGenerativeAIEmbeddings(model=model_name)
     if embeddings_type == "GOOGLE_VERTEXAI":
         logging.info("Using Google VertexAI embeddings...")
         return _VertexEmbeddings(**vertex_model_kwargs(model_name))
