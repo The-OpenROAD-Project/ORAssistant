@@ -11,7 +11,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_ollama import ChatOllama
-from langchain_core.messages import AIMessageChunk
+from langchain_core.messages import AIMessageChunk, BaseMessage
 from starlette.concurrency import run_in_threadpool
 from starlette.responses import StreamingResponse
 from sqlalchemy.exc import SQLAlchemyError
@@ -174,7 +174,10 @@ def extract_llm_response(output: list, generate_key: str) -> str | None:
         logging.error("No messages in generate output")
         return None
 
-    return str(messages[0])
+    # add_messages wraps the generated text in a message, so str() would return
+    # the message fields instead of the answer.
+    message = messages[0]
+    return str(message.text if isinstance(message, BaseMessage) else message)
 
 
 def parse_agent_output(output: list) -> tuple[str, list[ContextSource], list[str]]:
