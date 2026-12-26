@@ -30,8 +30,9 @@ async def get_tools_async() -> Any:
             _tools_cache = await client.get_tools()
             logging.info("Successfully connected to MCP server and retrieved tools")
         except Exception as e:
+            # Leave the cache unset so the next request tries to connect again.
             logging.warning(f"Failed to connect to MCP server: {e}")
-            _tools_cache = []
+            return []
     return _tools_cache
 
 
