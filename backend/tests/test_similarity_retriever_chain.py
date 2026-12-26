@@ -1,7 +1,9 @@
 import pytest
 from unittest.mock import Mock, patch
+from langchain_core.embeddings import DeterministicFakeEmbedding
 
 from src.chains.similarity_retriever_chain import SimilarityRetrieverChain
+from src.vectorstores.faiss import FAISSVectorDatabase
 
 
 class TestSimilarityRetrieverChain:
@@ -304,6 +306,23 @@ class TestSimilarityRetrieverChain:
 
         assert chain.vector_db == mock_db_instance
         mock_faiss_db.assert_called_once()
+
+    def test_embed_docs_splits_html_with_configured_chunk_size(self, tmp_path):
+        """Test that HTML docs are split with the chunk_size of the chain."""
+        (tmp_path / "page.html").write_text("<p>" + "word " * 350 + "</p>")
+        db = FAISSVectorDatabase(
+            embeddings_type="HF",
+            embeddings_model_name="test-model",
+            embedding_model=DeterministicFakeEmbedding(size=4),
+        )
+        chain = SimilarityRetrieverChain(
+            vector_db=db, html_docs_path=[str(tmp_path)], chunk_size=2000
+        )
+
+        with patch.object(db, "save_db"):
+            chain.embed_docs()
+
+        assert [len(doc.page_content) for doc in db.processed_docs] == [1749]
 
     @patch("os.walk")
     def test_embed_docs_processes_pdf_files(self, mock_walk):
