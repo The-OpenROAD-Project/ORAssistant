@@ -134,6 +134,30 @@ class TestBM25RetrieverChain:
 
         assert chain.retriever.invoke(query)[0].metadata["source"] == expected
 
+    @pytest.mark.parametrize("query", ["GRT-0076", "What is GRT-0076?"])
+    def test_create_bm25_retriever_ranks_the_exact_error_code_first(self, query):
+        """Test that other codes with the same tool or number do not win."""
+        exact = "GRT-0076 GlobalRouter.cpp:120 ERROR routing congestion found"
+        texts = [exact, *["GRT-0001 ANT-0076"] * 4, *["Check the clock tree."] * 10]
+        chain = BM25RetrieverChain()
+
+        chain.create_bm25_retriever(
+            embedded_docs=[Document(page_content=text) for text in texts]
+        )
+
+        assert chain.retriever.invoke(query)[0].page_content == exact
+
+    def test_tokenize_keeps_compounds_and_command_names(self):
+        """Test the words of a code, a command with an underscore and a flag."""
+        assert tokenize("[ERROR GRT-0076] repair_timing -setup") == [
+            "error",
+            "grt-0076",
+            "repair_timing",
+            "setup",
+            "grt",
+            "0076",
+        ]
+
     @patch("src.chains.bm25_retriever_chain.BM25Retriever")
     def test_create_bm25_retriever_with_document_list(self, mock_bm25_retriever):
         """Test creating BM25 retriever with a list of documents."""

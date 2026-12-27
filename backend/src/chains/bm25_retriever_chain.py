@@ -14,10 +14,13 @@ def tokenize(text: str) -> list[str]:
     """Split text into lowercase words for BM25.
 
     The default of BM25Retriever splits on whitespace only, so "GRT-0076?"
-    does not match the "| GRT | 0076 |" row of the error message table. An
-    underscore stays in the word, so a command name is one token.
+    does not match the "| GRT | 0076 |" row of the error message table. A word
+    with hyphens counts as a whole and as its parts, so an exact "GRT-0076"
+    still ranks above "GRT-0001 ANT-0076". An underscore stays in the word, so
+    a command name is one token.
     """
-    return re.findall(r"\w+", text.lower())
+    words = re.findall(r"\w+(?:-\w+)*", text.lower())
+    return words + [part for word in words if "-" in word for part in word.split("-")]
 
 
 class BM25RetrieverChain(SimilarityRetrieverChain):
