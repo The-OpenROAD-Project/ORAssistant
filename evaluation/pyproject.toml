@@ -49,7 +49,7 @@ test = [
     "ruff==0.17.7",
     "types-requests==2.33.0.20261030",
     "google-api-python-client-stubs==1.40.0",
-    "types-tqdm==4.70.0.20261204",
+    "types-tqdm==4.70.0.20261217",
 ]
 
 [tool.hatch.build.targets.wheel]
