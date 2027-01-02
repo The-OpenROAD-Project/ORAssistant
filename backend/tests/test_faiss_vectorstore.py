@@ -2,11 +2,12 @@ import pytest
 import os
 from unittest.mock import Mock, patch
 
+from google.genai.types import ContentEmbedding, EmbedContentResponse
 from langchain_community.vectorstores.utils import DistanceStrategy
 from langchain_core.documents import Document
 
 from src.tools.vertex_models import vertex_model_kwargs
-from src.vectorstores.faiss import FAISSVectorDatabase
+from src.vectorstores.faiss import FAISSVectorDatabase, create_embedding_model
 
 
 class TestFAISSVectorDatabase:
@@ -43,9 +44,24 @@ class TestFAISSVectorDatabase:
             )
 
             assert db.embeddings_model_name == "models/embedding-001"
-            mock_genai.assert_called_once_with(
-                model="models/embedding-001", task_type="retrieval_document"
-            )
+            mock_genai.assert_called_once_with(model="models/embedding-001")
+
+    def test_google_genai_embeds_queries_and_documents_with_their_own_task(
+        self, monkeypatch
+    ):
+        """Gemini gets RETRIEVAL_QUERY for a question, not RETRIEVAL_DOCUMENT."""
+        monkeypatch.setenv("GOOGLE_API_KEY", "test-key")
+        embeddings = create_embedding_model("GOOGLE_GENAI", "gemini-embedding-001")
+        embed_content = Mock(
+            return_value=EmbedContentResponse(embeddings=[ContentEmbedding(values=[1])])
+        )
+
+        with patch.object(embeddings.client.models, "embed_content", embed_content):
+            embeddings.embed_documents(["Global routing uses FastRoute."])
+            embeddings.embed_query("Which router is used?")
+
+        tasks = [call.kwargs["config"].task_type for call in embed_content.mock_calls]
+        assert tasks == ["RETRIEVAL_DOCUMENT", "RETRIEVAL_QUERY"]
 
     def test_init_with_google_vertexai_embeddings(self):
         """Test initialization with Google VertexAI embeddings."""
