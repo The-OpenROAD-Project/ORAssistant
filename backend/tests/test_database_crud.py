@@ -1,5 +1,7 @@
 """Unit tests for database CRUD operations."""
 
+from datetime import datetime, timedelta
+
 import pytest
 from unittest.mock import Mock
 from uuid import uuid4, UUID
@@ -376,6 +378,24 @@ class TestConversationHistory:
         assert len(history) == 2
         assert history[0] == {"User": "Hello", "AI": "Hi there"}
         assert history[1] == {"User": "How are you?", "AI": "I'm good"}
+
+    def test_get_conversation_history_keeps_the_latest_messages(
+        self, db_session: Session
+    ):
+        """Test a long conversation drops its oldest messages, not its newest."""
+        conv = crud.create_conversation(db_session)
+        start = datetime(2026, 1, 1)
+        for i in range(120):
+            role = "user" if i % 2 == 0 else "assistant"
+            message = crud.create_message(db_session, conv.uuid, role, f"message {i}")
+            message.created_at = start + timedelta(seconds=i)
+        db_session.commit()
+
+        history = crud.get_conversation_history(db_session, conv.uuid)
+
+        assert len(history) == 50
+        assert history[0] == {"User": "message 20", "AI": "message 21"}
+        assert history[-1] == {"User": "message 118", "AI": "message 119"}
 
     def test_get_conversation_history_incomplete_pair_trailing_user(
         self, db_session: Session
