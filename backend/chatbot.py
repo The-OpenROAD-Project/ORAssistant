@@ -15,6 +15,7 @@ from src.database import get_db, init_database
 from src.database import crud
 from src.tools.vertex_models import create_vertex_chat
 
+from langchain_core.messages import BaseMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_ollama import ChatOllama
 
@@ -109,7 +110,9 @@ def parse_output(output: list) -> tuple[str, list[str], list[str]]:
         logging.error("Empty messages list in generation output")
         return fail_msg, [], []
 
-    response = str(msgs[0])
+    # add_messages wraps the generated text in a message.
+    message = msgs[0]
+    response = str(message.text if isinstance(message, BaseMessage) else message)
     sources = []
     tools = []
 
