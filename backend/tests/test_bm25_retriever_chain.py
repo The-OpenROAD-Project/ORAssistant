@@ -71,7 +71,7 @@ class TestBM25RetrieverChain:
 
         assert chain.retriever is mock_retriever
         mock_bm25_retriever.from_documents.assert_called_once_with(
-            documents=sample_docs, search_kwargs={"k": 3}
+            documents=sample_docs, k=3
         )
 
     @patch("src.chains.bm25_retriever_chain.BM25Retriever")
@@ -89,8 +89,24 @@ class TestBM25RetrieverChain:
         chain.create_bm25_retriever(embedded_docs=sample_docs)
 
         mock_bm25_retriever.from_documents.assert_called_once_with(
-            documents=sample_docs, search_kwargs={"k": 5}
+            documents=sample_docs, k=5
         )
+
+    @pytest.mark.parametrize("search_k", [1, 3, 5, 10])
+    def test_create_bm25_retriever_returns_search_k_docs(self, search_k):
+        """Test that search_k limits the documents a real BM25 retriever returns."""
+        docs = [
+            Document(
+                page_content=f"global placement note{i}",
+                metadata={"source": f"doc{i}.md"},
+            )
+            for i in range(12)
+        ]
+        chain = BM25RetrieverChain()
+
+        chain.create_bm25_retriever(embedded_docs=docs, search_k=search_k)
+
+        assert len(chain.retriever.invoke("global placement")) == search_k
 
     @patch("src.chains.bm25_retriever_chain.BM25Retriever")
     def test_create_bm25_retriever_with_document_list(self, mock_bm25_retriever):
