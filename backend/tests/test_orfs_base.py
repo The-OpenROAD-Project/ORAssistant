@@ -321,6 +321,49 @@ class TestORFSBase:
         mock_orfs_server._command.assert_any_call("floorplan")
         mock_orfs_server._command.assert_any_call("gui_floorplan")
 
+    def test_command_restores_directory_after_failure(self, mock_orfs_server):
+        """Test a failed command does not leave the server in the flow directory."""
+        ORFS.server = mock_orfs_server
+        mock_orfs_server._run_command = Mock(
+            side_effect=subprocess.CalledProcessError(2, "make")
+        )
+        original_dir = os.getcwd()
+
+        try:
+            with pytest.raises(subprocess.CalledProcessError):
+                ORFSBase()._command("synth")
+
+            assert os.getcwd() == original_dir
+        finally:
+            os.chdir(original_dir)
+
+    @pytest.mark.parametrize(
+        "start_stage, run_stage",
+        [
+            (0, lambda: ORFSBase.step()),
+            (0, lambda: ORFSBase.jump("floorplan")),
+            (3, lambda: ORFSBase.jump("floorplan")),
+        ],
+        ids=["step", "jump", "jump back"],
+    )
+    def test_step_repeats_a_failed_stage(
+        self, mock_orfs_server, start_stage, run_stage
+    ):
+        """Test a failed stage is not counted as done."""
+        ORFS.server = mock_orfs_server
+        mock_orfs_server.cur_stage = start_stage
+        mock_orfs_server._command = Mock(
+            side_effect=[subprocess.CalledProcessError(2, "make"), None]
+        )
+
+        with patch.dict(os.environ, {"DISABLE_GUI": "true"}):
+            with pytest.raises(subprocess.CalledProcessError):
+                run_stage()
+            result = ORFSBase.step()
+
+        assert result == "finished floorplan"
+        assert mock_orfs_server.cur_stage == 1
+
     def test_get_platforms_requires_server(self):
         """Test get_platforms fails without server initialization."""
         ORFS.server = None

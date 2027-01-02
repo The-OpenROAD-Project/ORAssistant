@@ -43,9 +43,10 @@ class ORFSBase(ORFS):
         make = f"make DESIGN_CONFIG={ORFS.server.flow_dir}/designs/{ORFS.server.platform}/{ORFS.server.design}/config.mk"
         logging.info(cmd)
         build_command = f"{make} {cmd}"
-        ORFS.server._run_command(build_command)
-
-        os.chdir(working)
+        try:
+            ORFS.server._run_command(build_command)
+        finally:
+            os.chdir(working)
 
     def _run_command(self, cmd: str) -> None:
         assert ORFS.server is not None
@@ -147,9 +148,11 @@ class ORFSBase(ORFS):
         logging.info(stage_names)
         if stage in stage_names:
             logging.info(stage)
-            ORFS.server.cur_stage = ORFS.server.stage_index[stage]
-
+            # If the stage fails, the next step repeats it.
+            stage_number = ORFS.server.stage_index[stage]
+            ORFS.server.cur_stage = stage_number - 1
             ORFS.server._command(stage)
+            ORFS.server.cur_stage = stage_number
 
             if not _should_skip_gui():
                 try:
@@ -170,19 +173,19 @@ class ORFSBase(ORFS):
         """Progress to the next stage in the chip design pipeline (synthesis -> floorplan -> placement -> CTS -> routing -> final report)"""
         assert ORFS.server is not None
 
-        def make_keyword() -> str:
-            assert ORFS.server is not None
-            logging.info(ORFS.server.cur_stage)
-            if ORFS.server.cur_stage <= len(ORFS.server.stages) - 2:
-                ORFS.server.cur_stage += 1
-            else:
-                logging.info("end of pipeline..")
-            return ORFS.server.stages[ORFS.server.cur_stage].info()
-
         ORFS.server._check_configuration()
 
-        command = make_keyword()
+        logging.info(ORFS.server.cur_stage)
+        next_stage = ORFS.server.cur_stage
+        if next_stage <= len(ORFS.server.stages) - 2:
+            next_stage += 1
+        else:
+            logging.info("end of pipeline..")
+
+        command = ORFS.server.stages[next_stage].info()
         ORFS.server._command(command)
+        # Only a stage that finished counts, so the next step repeats a failure.
+        ORFS.server.cur_stage = next_stage
 
         if not _should_skip_gui():
             try:
