@@ -5,7 +5,14 @@ from unittest.mock import Mock, patch, MagicMock
 from uuid import uuid4
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, Session
+from langchain_classic.retrievers import (
+    ContextualCompressionRetriever,
+    EnsembleRetriever,
+)
+from langchain_community.retrievers import BM25Retriever
+from langchain_core.documents import BaseDocumentCompressor, Document
 from langchain_core.messages import AIMessageChunk
+from langchain_core.runnables import RunnableLambda
 
 from src.database.models import Base
 from src.database import crud
@@ -255,6 +262,34 @@ class TestStreamingEndpoint:
         assert "doc1" in sources_chunk
         assert "doc2" in sources_chunk
         assert "doc3" in sources_chunk
+
+    @pytest.mark.asyncio
+    async def test_get_response_stream_lists_only_reranked_sources(
+        self, db_session: Session, mock_retriever_graph, sample_user_input: UserInput
+    ):
+        """Test that documents dropped by the reranker are not listed as sources."""
+        from src.api.routers.conversations import get_response_stream
+
+        docs = [
+            Document(page_content=f"OpenROAD {name}", metadata={"url": name})
+            for name in ("kept", "dropped1", "dropped2")
+        ]
+
+        class KeepFirst(BaseDocumentCompressor):
+            def compress_documents(self, documents, query, callbacks=None):
+                return [doc for doc in documents if doc.metadata["url"] == "kept"]
+
+        bm25 = BM25Retriever.from_documents(docs)
+        retriever = ContextualCompressionRetriever(
+            base_compressor=KeepFirst(),
+            base_retriever=EnsembleRetriever(retrievers=[bm25, bm25]),
+        )
+        graph = RunnableLambda(lambda inputs: retriever.invoke("OpenROAD"))
+        mock_retriever_graph.astream_events = graph.astream_events
+
+        chunks = [c async for c in get_response_stream(sample_user_input, db_session)]
+
+        assert chunks[-1] == "Sources: kept\n\n"
 
     @pytest.mark.asyncio
     async def test_get_response_stream_filters_duplicate_urls(
