@@ -101,6 +101,7 @@ class SimilarityRetrieverChain(BaseChain):
         if self.html_docs_path is not None:
             self.processed_html = self.vector_db.add_html(
                 folder_paths=self.html_docs_path,
+                chunk_size=self.chunk_size,
                 return_docs=return_docs,
             )
         if self.vector_db is not None:
