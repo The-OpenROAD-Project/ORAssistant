@@ -3,6 +3,7 @@ import os
 import subprocess
 from unittest.mock import Mock, patch
 from src.openroad_mcp.server.orfs.orfs_base import ORFSBase, _should_skip_gui
+from src.openroad_mcp.server.orfs.orfs_make import ORFSMake
 from src.openroad_mcp.server.orfs.orfs_tools import ORFS
 
 
@@ -17,6 +18,7 @@ class TestORFSBase:
         mock_server.design = None
         mock_server.flow_dir = str(tmp_path / "flow")
         mock_server.env = os.environ.copy()
+        mock_server.makefile_pointer = None
         mock_server.cur_stage = 0
 
         mock_server.stages = {
@@ -171,6 +173,49 @@ class TestORFSBase:
         assert os.getcwd() == original_dir
 
         mock_orfs_server._run_command.assert_called_once()
+
+    @pytest.mark.parametrize(
+        "orfs_env, config",
+        [
+            ({"CORE_UTILIZATION": "50"}, "dynamic_config.mk"),
+            ({}, "config.mk"),
+        ],
+        ids=["variables", "no variables"],
+    )
+    def test_make_uses_the_generated_makefile(self, mock_orfs_server, orfs_env, config):
+        """Test make builds with the variables that create_dynamic_makefile wrote."""
+        ORFS.server = mock_orfs_server
+        mock_orfs_server.platform = "sky130hd"
+        mock_orfs_server.design = "riscv32i"
+        mock_orfs_server.orfs_env = orfs_env
+        design_dir = f"{mock_orfs_server.flow_dir}/designs/sky130hd/riscv32i"
+        os.makedirs(design_dir)
+        mock_orfs_server._command = lambda cmd: ORFSBase._command(mock_orfs_server, cmd)
+
+        ORFSMake.create_dynamic_makefile("set utilization")
+        ORFSBase.make("synth")
+
+        mock_orfs_server._run_command.assert_called_once_with(
+            f"make DESIGN_CONFIG={design_dir}/{config} synth"
+        )
+
+    def test_make_keeps_the_default_config_when_the_write_fails(self, mock_orfs_server):
+        """Test make does not use a generated makefile that was never written."""
+        ORFS.server = mock_orfs_server
+        mock_orfs_server.platform = "sky130hd"
+        mock_orfs_server.design = "riscv32i"
+        mock_orfs_server.orfs_env = {"CORE_UTILIZATION": "50"}
+        # The design directory is missing, so the makefile cannot be written.
+        mock_orfs_server._command = lambda cmd: ORFSBase._command(mock_orfs_server, cmd)
+
+        with pytest.raises(FileNotFoundError):
+            ORFSMake.create_dynamic_makefile("set utilization")
+        ORFSBase.make("synth")
+
+        mock_orfs_server._run_command.assert_called_once_with(
+            f"make DESIGN_CONFIG={mock_orfs_server.flow_dir}"
+            "/designs/sky130hd/riscv32i/config.mk synth"
+        )
 
     def test_get_platforms_tool(self, mock_orfs_server):
         """Test get_platforms MCP tool."""

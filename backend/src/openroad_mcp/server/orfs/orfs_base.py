@@ -40,7 +40,12 @@ class ORFSBase(ORFS):
         working = os.getcwd()
         os.chdir(ORFS.server.flow_dir)
 
-        make = f"make DESIGN_CONFIG={ORFS.server.flow_dir}/designs/{ORFS.server.platform}/{ORFS.server.design}/config.mk"
+        # create_dynamic_makefile points to the makefile that it writes.
+        config = (
+            ORFS.server.makefile_pointer
+            or f"{ORFS.server.flow_dir}/designs/{ORFS.server.platform}/{ORFS.server.design}/config.mk"
+        )
+        make = f"make DESIGN_CONFIG={config}"
         logging.info(cmd)
         build_command = f"{make} {cmd}"
         ORFS.server._run_command(build_command)

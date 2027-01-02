@@ -85,18 +85,21 @@ class ORFSMake(ORFS):
         else:
             pass
 
-        ORFS.server.dynamic_makefile = True
-        ORFS.server.makefile_pointer = f"{ORFS.server.flow_dir}/designs/{ORFS.server.platform}/{ORFS.server.design}/dynamic_config.mk"
-        with open(f"{ORFS.server.makefile_pointer}", "w") as f:
+        # An empty makefile would replace the default config.mk of the design.
+        if not ORFS.server.orfs_env:
+            return "no env vars"
+
+        makefile = f"{ORFS.server.flow_dir}/designs/{ORFS.server.platform}/{ORFS.server.design}/dynamic_config.mk"
+        with open(makefile, "w") as f:
             for key in ORFS.server.orfs_env.keys():
                 f.write(f"export {key} = {ORFS.server.orfs_env[key]}\n")
+        # Builds use this path, so set it only after the write succeeds.
+        ORFS.server.dynamic_makefile = True
+        ORFS.server.makefile_pointer = makefile
         result = ""
         for key in ORFS.server.orfs_env.keys():
             result += f"{key}: {ORFS.server.orfs_env[key]}\n"
-        if result:
-            return result
-        else:
-            return "no env vars"
+        return result
 
     @staticmethod
     @ORFS.mcp.tool
